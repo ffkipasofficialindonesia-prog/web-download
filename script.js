@@ -1135,6 +1135,7 @@ SLIDER — geser otomatis, bisa diklik & digeser
     function go(i) {
         index = (i + total) % total;
         track.style.transform = "translateX(" + (-index * 100) + "%)";
+        slides.forEach((sl, n) => sl.classList.toggle("is-active", n === index));
     }
     function start() {
         stop();
@@ -4552,5 +4553,46 @@ KATALOG — tab kategori + pintasan Trending
     e.preventDefault();
     const target = document.getElementById(t.getAttribute("data-click"));
     if (target) target.click();
+  });
+})();
+
+
+/* ===========================
+ANIMASI — kartu muncul bertahap saat di-scroll
+(CSS-nya ada di style.css, bagian "ANIMASI")
+=========================== */
+(function initReveal() {
+  const targets = document.querySelectorAll(
+    ".sec-head, .trend-item, .cat-bar, .poster-card, .footer-cols > div, .footer-about, .footer-logo"
+  );
+  if (!targets.length) return;
+
+  // browser lama tanpa IntersectionObserver: biarkan tampil biasa
+  if (!("IntersectionObserver" in window)) return;
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add("in");
+      io.unobserve(en.target);
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+
+  // jeda antar kartu dalam satu grid, dihitung dari urutannya
+  targets.forEach((el) => {
+    const sibs = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+    el.style.setProperty("--d", (Math.min(sibs % 6, 5) * 0.06) + "s");
+    el.classList.add("reveal");
+    io.observe(el);
+  });
+
+  // kartu yang tadinya disembunyikan filter kategori lalu muncul lagi: pastikan terlihat
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest(".cat-pill")) return;
+    setTimeout(() => {
+      document.querySelectorAll(".poster-card.reveal:not(.in)").forEach((c) => {
+        if (!c.hidden) c.classList.add("in");
+      });
+    }, 30);
   });
 })();

@@ -540,7 +540,7 @@ SLIDER — Single Video
 
 .slider .slide img {
   width: 100%;
-  aspect-ratio: 1920 / 650;
+  aspect-ratio: 1920 / 770;
   height: auto;
   object-fit: cover;
   display: block;
@@ -4943,9 +4943,258 @@ body.spa-cekakun .side-link[href="#cekakun"] i {
     margin-top: 76px !important;
     border-radius: 18px;
   }
+}
 
-  .slider .slide img {
-    aspect-ratio: 2.65 / 1;
-    object-position: 50% 50%;
+
+/* =====================================================
+   ANIMASI — halus, supaya web terasa hidup
+   (selalu jalan, tidak ikut pengaturan "kurangi gerakan" HP)
+   ===================================================== */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+@keyframes flame {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30%      { transform: scale(1.14) rotate(-5deg); }
+  60%      { transform: scale(0.96) rotate(4deg); }
+}
+
+@keyframes sheen {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to   { transform: translateX(260%) skewX(-18deg); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- Muncul saat halaman dibuka ---------- */
+
+.header {
+  animation: dropIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.slider {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.spa-page {
+  animation: pageIn 0.4s ease both;
+}
+
+/* ---------- Muncul saat di-scroll (kelas diberi script.js) ---------- */
+
+.reveal:not(.in) {
+  opacity: 0;
+}
+
+.reveal.in {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards;
+}
+
+/* ---------- Slider: zoom pelan + kilau saat slide aktif ---------- */
+
+.slider .slide {
+  position: relative;
+  overflow: hidden;
+}
+
+.slider .slide img {
+  transform: scale(1);
+  transition: transform 6s ease-out;
+}
+
+.slider .slide.is-active img {
+  transform: scale(1.045);
+}
+
+.slider .slide::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.slider .slide.is-active::after {
+  animation: sheen 1.5s ease 0.35s 1 both;
+}
+
+/* ---------- Kartu poster ---------- */
+
+.poster-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, filter 0.15s ease;
+}
+
+.poster-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  z-index: 2;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.poster-pic img,
+.poster-pic i {
+  animation: floaty 4.2s ease-in-out infinite;
+  transition: scale 0.3s ease;
+}
+
+.poster-card:nth-child(2n) .poster-pic img,
+.poster-card:nth-child(2n) .poster-pic i { animation-delay: -1.4s; }
+
+.poster-card:nth-child(3n) .poster-pic img,
+.poster-card:nth-child(3n) .poster-pic i { animation-delay: -2.7s; }
+
+@media (hover: hover) {
+  .poster-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 122, 77, 0.45);
   }
+
+  .poster-card:hover::before {
+    transition: transform 0.7s ease;
+    transform: translateX(420%) skewX(-18deg);
+  }
+
+  .poster-card:hover .poster-pic img,
+  .poster-card:hover .poster-pic i {
+    scale: 1.07;
+  }
+}
+
+.poster-card:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Trending ---------- */
+
+.trend-item {
+  transition: background 0.15s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trend-ico {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) {
+  .trend-item:hover {
+    transform: translateY(-3px);
+  }
+
+  .trend-item:hover .trend-ico {
+    transform: scale(1.1) rotate(-4deg);
+  }
+}
+
+.trend-item:active {
+  transform: scale(0.97);
+}
+
+.sec-title .fa-fire {
+  display: inline-block;
+  transform-origin: 50% 90%;
+  animation: flame 1.8s ease-in-out infinite;
+}
+
+/* ---------- Tombol & tab ---------- */
+
+.cat-pill {
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.cat-pill:active,
+.cat-arrow:active,
+.buy-btn:active:not(:disabled),
+.glass-btn:active {
+  transform: scale(0.95);
+}
+
+.cat-arrow {
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+/* ---------- Menu samping: isi masuk bergantian ---------- */
+
+.side-menu.open .side-link {
+  animation: slideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.side-menu.open .side-link:nth-child(1) { animation-delay: 0.08s; }
+.side-menu.open .side-link:nth-child(2) { animation-delay: 0.13s; }
+.side-menu.open .side-link:nth-child(3) { animation-delay: 0.18s; }
+.side-menu.open .side-link:nth-child(4) { animation-delay: 0.23s; }
+.side-menu.open .side-link:nth-child(5) { animation-delay: 0.28s; }
+
+.side-menu.open .side-menu-footer a {
+  animation: slideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.34s backwards;
+}
+
+/* ---------- Popup pilih link: baris muncul berurutan ---------- */
+
+.popup.active .dl-choice-lead,
+.popup.active .dl-choice,
+.popup.active .dl-extra a {
+  animation: rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.popup.active .dl-choice-lead { animation-delay: 0.06s; }
+.popup.active .dl-choice-paid { animation-delay: 0.12s; }
+.popup.active .dl-choice-free { animation-delay: 0.19s; }
+.popup.active .dl-extra a:nth-child(1) { animation-delay: 0.26s; }
+.popup.active .dl-extra a:nth-child(2) { animation-delay: 0.32s; }
+
+.dl-choice {
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+@media (hover: hover) {
+  .dl-choice:hover,
+  .dl-extra a:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.dl-choice:active,
+.dl-extra a:active {
+  transform: scale(0.98);
+}
+
+/* tombol Rp1.000 berdenyut pelan biar kelihatan */
+
+.dl-choice-paid .dl-choice-tag {
+  animation: tagPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes tagPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 31, 0.5); }
+  60%      { box-shadow: 0 0 0 9px rgba(255, 77, 31, 0); }
 }
