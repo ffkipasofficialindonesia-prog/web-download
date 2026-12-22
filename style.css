@@ -5011,20 +5011,28 @@ body.spa-cekakun .side-link[href="#cekakun"] i {
   animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards;
 }
 
-/* ---------- Slider: zoom pelan + kilau saat slide aktif ---------- */
+/* ---------- Slider: geser + kilau saat slide aktif ---------- */
 
 .slider .slide {
   position: relative;
   overflow: hidden;
 }
 
-.slider .slide img {
-  transform: scale(1);
-  transition: transform 6s ease-out;
+/* tanpa zoom: slide cuma geser. Slide yang belum aktif sedikit redup,
+   jadi saat digeser terasa ada kedalaman */
+.slider .slide {
+  transition: opacity 0.55s ease, filter 0.55s ease;
 }
 
-.slider .slide.is-active img {
-  transform: scale(1.045);
+.slider .slide:not(.is-active) {
+  opacity: 0.55;
+  filter: brightness(0.8);
+}
+
+/* saat ditarik jari, banner mengikuti jari tanpa jeda */
+.slider-track.is-dragging {
+  transition: none;
+  cursor: grabbing;
 }
 
 .slider .slide::after {
@@ -5197,4 +5205,439 @@ body.spa-cekakun .side-link[href="#cekakun"] i {
 @keyframes tagPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 31, 0.5); }
   60%      { box-shadow: 0 0 0 9px rgba(255, 77, 31, 0); }
+}
+
+
+/* ---------- Logo & ikon header lebih kecil ---------- */
+
+.logo img {
+  width: 30px;
+  height: 30px;
+}
+
+.header-actions {
+  gap: 6px;
+}
+
+.header .glass-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.header .glass-btn i {
+  font-size: 13px;
+}
+
+.header .pill-btn {
+  width: auto;
+  padding: 0 11px;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.header .pill-btn i {
+  font-size: 12px;
+}
+
+/* ---------- Salju turun ---------- */
+
+#snowCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9000;
+}
+
+/* logo ML Beta di Trending: lebih besar supaya terbaca */
+.trend-ico img[src*="mlbb-beta"] {
+  width: 50px;
+  height: 50px;
+}
+
+
+/* ---------- Boneka salju (jalan, loncat, melambai) ---------- */
+
+#snowman {
+  position: fixed;
+  left: 0;
+  bottom: 6px;
+  width: 84px;
+  z-index: 8990;
+  pointer-events: none;
+  will-change: transform;
+}
+
+#snowman.gone {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.sm-rise {
+  position: relative;
+}
+
+.sm-flip {
+  transform-origin: 50% 100%;
+  transition: transform 0.25s ease;
+}
+
+#snowman.face-left .sm-flip {
+  transform: scaleX(-1);
+}
+
+.sm-hop {
+  transform-origin: 50% 100%;
+  animation: smBob 3.2s ease-in-out infinite;
+}
+
+.sm-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+}
+
+/* jalan = loncat-loncat kecil + lengan berayun */
+#snowman.walk .sm-hop {
+  animation: smHop 0.6s ease-in-out infinite;
+}
+
+#snowman.jump .sm-hop {
+  animation: smJump 1s cubic-bezier(0.3, 0.7, 0.4, 1) 1;
+}
+
+.sm-arm,
+.sm-arm2 {
+  transform-box: view-box;
+}
+
+.sm-arm {
+  transform-origin: 36px 66px;
+}
+
+.sm-arm2 {
+  transform-origin: 74px 66px;
+}
+
+#snowman.walk .sm-arm {
+  animation: smSwing 0.6s ease-in-out infinite;
+}
+
+#snowman.walk .sm-arm2 {
+  animation: smSwing 0.6s ease-in-out infinite reverse;
+}
+
+#snowman.talking:not(.walk) .sm-arm {
+  animation: smWave 0.5s ease-in-out infinite;
+}
+
+#snowman.jump .sm-arm,
+#snowman.jump .sm-arm2 {
+  animation: smCheer 1s ease-in-out 1;
+}
+
+.sm-tail {
+  transform-box: view-box;
+  transform-origin: 67px 54px;
+}
+
+#snowman.walk .sm-tail {
+  animation: smScarf 0.6s ease-in-out infinite;
+}
+
+.sm-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: transform 0.08s ease;
+}
+
+#snowman.blink .sm-eyes {
+  transform: scaleY(0.12);
+}
+
+.sm-bubble {
+  position: absolute;
+  left: 62px;
+  bottom: 86px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 156px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d2128;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  transform-origin: 0 100%;
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sm-bubble::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+#snowman.left .sm-bubble {
+  left: auto;
+  right: 62px;
+  transform-origin: 100% 100%;
+}
+
+#snowman.left .sm-bubble::after {
+  left: auto;
+  right: 10px;
+}
+
+#snowman.talking .sm-bubble {
+  opacity: 1;
+  transform: none;
+}
+
+.sm-close {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #434b57;
+  background: #232830;
+  color: #cfd6e0;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.8;
+}
+
+@keyframes smBob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-3px) rotate(1deg); }
+}
+
+@keyframes smHop {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.92); }
+  45% { transform: translateY(-10px) scale(0.97, 1.04) rotate(2deg); }
+}
+
+@keyframes smJump {
+  0% { transform: translateY(0) scale(1.1, 0.86); }
+  20% { transform: translateY(-34px) scale(0.94, 1.08) rotate(0deg); }
+  60% { transform: translateY(-34px) rotate(360deg); }
+  85% { transform: translateY(0) scale(1.12, 0.84) rotate(360deg); }
+  100% { transform: translateY(0) scale(1) rotate(360deg); }
+}
+
+@keyframes smWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-30deg); }
+}
+
+@keyframes smSwing {
+  0%, 100% { transform: rotate(14deg); }
+  50% { transform: rotate(-16deg); }
+}
+
+@keyframes smCheer {
+  0%, 100% { transform: rotate(0deg); }
+  30%, 70% { transform: rotate(-35deg); }
+}
+
+@keyframes smScarf {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-12deg); }
+}
+
+/* =====================================================
+   ANIMASI TAMBAHAN
+   ===================================================== */
+
+/* garis progress scroll */
+#scrollBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #ff4d1f, #ffb23d);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  z-index: 10100;
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(255, 106, 61, 0.6);
+}
+
+/* cahaya latar bergerak pelan */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 26% at 18% 22%, rgba(255, 77, 31, 0.11), transparent 70%),
+    radial-gradient(30% 26% at 82% 68%, rgba(90, 150, 255, 0.08), transparent 70%),
+    radial-gradient(26% 22% at 55% 95%, rgba(255, 178, 61, 0.06), transparent 70%);
+  animation: auroraDrift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* logo: goyang sebentar, ulang tiap beberapa detik */
+.logo img {
+  animation: logoWiggle 7s ease-in-out 1.6s infinite;
+  transform-origin: 50% 60%;
+}
+
+/* judul section: kilau lewat */
+.sec-title {
+  background: linear-gradient(100deg, #fff 0%, #fff 40%, #ffb089 50%, #fff 60%, #fff 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: titleShine 5.5s ease-in-out 1s infinite;
+}
+
+.sec-title i {
+  -webkit-text-fill-color: #ff7a2f;
+}
+
+/* kartu Trending masuk bergantian + ikon memantul saat disentuh */
+.trend-item {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.trend-item:nth-child(1) { animation-delay: 0.05s; }
+.trend-item:nth-child(2) { animation-delay: 0.12s; }
+.trend-item:nth-child(3) { animation-delay: 0.19s; }
+.trend-item:nth-child(4) { animation-delay: 0.26s; }
+.trend-item:nth-child(5) { animation-delay: 0.33s; }
+.trend-item:nth-child(6) { animation-delay: 0.4s; }
+
+.trend-item:hover .trend-ico img,
+.trend-item:active .trend-ico img {
+  animation: iconHop 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ML Beta: berdenyut supaya kelihatan baru */
+.poster-card:has(#mlbbBetaLink) {
+  animation: betaGlow 2.6s ease-in-out infinite;
+}
+
+.trend-item[data-click="mlbbBetaLink"] .trend-text small {
+  color: #ffa57f;
+  animation: softBlink 1.8s ease-in-out infinite;
+}
+
+/* tab kategori: pop saat dipilih */
+.cat-pill.active {
+  animation: pillPop 0.38s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ikon header: goyang saat disentuh */
+.header .glass-btn:hover i,
+.header .glass-btn:active i {
+  display: inline-block;
+  animation: iconWiggle 0.5s ease;
+}
+
+/* riak sentuhan */
+.has-ripple {
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%);
+  transform: scale(0);
+  opacity: 1;
+  pointer-events: none;
+  animation: rippleOut 0.6s ease-out forwards;
+  z-index: 3;
+}
+
+@keyframes rippleOut {
+  to { transform: scale(1); opacity: 0; }
+}
+
+@keyframes auroraDrift {
+  0%   { transform: translate3d(-3%, -2%, 0) rotate(0deg); }
+  100% { transform: translate3d(4%, 3%, 0) rotate(6deg); }
+}
+
+@keyframes logoWiggle {
+  0%, 12%, 100% { transform: rotate(0deg) scale(1); }
+  3% { transform: rotate(-14deg) scale(1.08); }
+  6% { transform: rotate(12deg) scale(1.08); }
+  9% { transform: rotate(-6deg); }
+}
+
+@keyframes titleShine {
+  0%, 20% { background-position: 120% 0; }
+  60%, 100% { background-position: -20% 0; }
+}
+
+@keyframes iconHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-6px) scale(1.12); }
+  65% { transform: translateY(0) scale(0.94); }
+}
+
+@keyframes betaGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 138, 61, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 138, 61, 0.35), 0 0 22px rgba(255, 106, 61, 0.45); }
+}
+
+@keyframes softBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes pillPop {
+  0% { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+
+@keyframes iconWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-16deg); }
+  60% { transform: rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-hop,
+  .sm-arm,
+  .sm-arm2,
+  .sm-tail,
+  body::after,
+  .logo img,
+  .sec-title,
+  .trend-item,
+  .poster-card:has(#mlbbBetaLink),
+  .trend-item[data-click="mlbbBetaLink"] .trend-text small {
+    animation: none !important;
+  }
+
+  .sec-title {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
 }

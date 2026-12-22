@@ -1134,6 +1134,7 @@ SLIDER — geser otomatis, bisa diklik & digeser
 
     function go(i) {
         index = (i + total) % total;
+        track.classList.remove("is-dragging");
         track.style.transform = "translateX(" + (-index * 100) + "%)";
         slides.forEach((sl, n) => sl.classList.toggle("is-active", n === index));
     }
@@ -1157,13 +1158,27 @@ SLIDER — geser otomatis, bisa diklik & digeser
         if (!dragging) return;
         dx = e.clientX - startX;
         if (Math.abs(dx) > 8) { moved = true; track.dataset.moved = "1"; }
+        if (moved) {
+            // banner ikut jari; ujung kiri/kanan agak berat (tidak bablas)
+            let off = dx;
+            if ((index === 0 && dx > 0) || (index === total - 1 && dx < 0)) off = dx * 0.35;
+            track.classList.add("is-dragging");
+            track.style.transform = "translateX(calc(" + (-index * 100) + "% + " + off + "px))";
+        }
     });
     function endDrag() {
         if (!dragging) return;
         dragging = false;
-        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        const W = track.clientWidth || 1;
+        const next = Math.abs(dx) > Math.min(60, W * 0.15)
+            ? Math.max(0, Math.min(total - 1, index + (dx < 0 ? 1 : -1)))
+            : index;
+        // go() melepas is-dragging, jadi geser balik/lanjut terasa halus
+        go(next);
         start();
     }
+    // link di slide 1 bisa "ditarik" browser (drag & drop) dan itu membatalkan geseran
+    track.addEventListener("dragstart", (e) => e.preventDefault());
     track.addEventListener("pointerup", endDrag);
     track.addEventListener("pointercancel", endDrag);
     track.addEventListener("pointerleave", endDrag);
@@ -4595,4 +4610,432 @@ ANIMASI — kartu muncul bertahap saat di-scroll
       });
     }, 30);
   });
+})();
+
+
+/* ===========================
+SALJU TURUN + BONEKA SALJU
+- salju: kepingan bunga salju (6 model, berputar & terbalik 3D) + titik halus
+  digambar sekali ke sprite lalu dipakai ulang, jadi ringan
+- pointer-events none, tidak ganggu klik, berhenti saat tab disembunyikan
+- boneka salju menyapa pengunjung (bubble ganti-ganti), ada tombol × buat nutup
+- mau matikan: SNOW_ON / SNOWMAN_ON = false, atau hapus blok ini
+=========================== */
+(function initSnow() {
+  const SNOW_ON = true;
+  const SNOWMAN_ON = true;
+
+  /* ---------- SALJU ---------- */
+  function startSnow() {
+    const canvas = document.createElement("canvas");
+    canvas.id = "snowCanvas";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // --- sprite kepingan ---
+    const SZ = 128, C = SZ / 2, R = 54;
+    function mk(draw) {
+      const c = document.createElement("canvas");
+      c.width = c.height = SZ;
+      const g = c.getContext("2d");
+      g.translate(C, C);
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.strokeStyle = "#ffffff";
+      g.fillStyle = "#ffffff";
+      g.shadowColor = "rgba(170, 215, 255, 0.95)";
+      g.shadowBlur = 7;
+      draw(g);
+      return c;
+    }
+    function arms(g, fn) {
+      for (let k = 0; k < 6; k++) {
+        g.save();
+        g.rotate((k * Math.PI) / 3);
+        fn(g);
+        g.restore();
+      }
+    }
+    function hex(g, r) {
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 - Math.PI / 2;
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath();
+    }
+    function branch(g, at, len, ang) {
+      g.beginPath();
+      g.moveTo(0, -at);
+      g.lineTo(Math.sin(ang) * len, -at - Math.cos(ang) * len);
+      g.moveTo(0, -at);
+      g.lineTo(-Math.sin(ang) * len, -at - Math.cos(ang) * len);
+      g.stroke();
+    }
+    const A60 = Math.PI / 3, A45 = Math.PI / 4;
+
+    const sprites = [
+      // 0: dendrit (ranting bertingkat)
+      mk((g) => {
+        g.lineWidth = 4;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.lineWidth = 3;
+          branch(g, R * 0.35, R * 0.32, A60);
+          branch(g, R * 0.6, R * 0.26, A60);
+          branch(g, R * 0.8, R * 0.15, A60);
+          g.lineWidth = 4;
+        });
+        g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+      }),
+      // 1: cincin segi enam + ujung berlian
+      mk((g) => {
+        g.lineWidth = 3.5;
+        hex(g, R * 0.52); g.stroke();
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, -R * 0.52); g.lineTo(0, -R * 0.82); g.stroke();
+          g.beginPath();
+          g.moveTo(0, -R * 1.0); g.lineTo(R * 0.12, -R * 0.84);
+          g.lineTo(0, -R * 0.68); g.lineTo(-R * 0.12, -R * 0.84);
+          g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.3); g.stroke();
+        });
+        g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.fill();
+      }),
+      // 2: bintang dengan kepala panah
+      mk((g) => {
+        g.lineWidth = 4;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.lineWidth = 3.2;
+          branch(g, R * 0.72, R * 0.28, A45);
+          branch(g, R * 0.45, R * 0.2, A45);
+          g.lineWidth = 4;
+        });
+        g.globalAlpha = 0.55; hex(g, R * 0.22); g.fill(); g.globalAlpha = 1;
+      }),
+      // 3: pakis (cabang rapat mengecil)
+      mk((g) => {
+        g.lineWidth = 3.6;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.lineWidth = 2.8;
+          branch(g, R * 0.22, R * 0.3, A45);
+          branch(g, R * 0.42, R * 0.28, A45);
+          branch(g, R * 0.62, R * 0.22, A45);
+          branch(g, R * 0.82, R * 0.14, A45);
+          g.lineWidth = 3.6;
+        });
+      }),
+      // 4: pelat padat berlapis
+      mk((g) => {
+        g.lineWidth = 3.2;
+        g.globalAlpha = 0.32; hex(g, R * 0.86); g.fill(); g.globalAlpha = 1;
+        hex(g, R * 0.86); g.stroke();
+        hex(g, R * 0.5); g.stroke();
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, -R * 0.5); g.lineTo(0, -R * 0.86); g.stroke();
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.5); g.stroke();
+        });
+        g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+      }),
+      // 5: kilau 12 titik
+      mk((g) => {
+        g.lineWidth = 4;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.beginPath(); g.arc(0, -R, 4.5, 0, 7); g.fill();
+          g.save();
+          g.rotate(Math.PI / 6);
+          g.lineWidth = 3;
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.55); g.stroke();
+          g.beginPath(); g.arc(0, -R * 0.55, 3.2, 0, 7); g.fill();
+          g.restore();
+          g.lineWidth = 4;
+        });
+      })
+    ];
+    // sprite titik halus (buat salju jauh)
+    const dot = (function () {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const g = c.getContext("2d");
+      const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,255,255,1)");
+      gr.addColorStop(0.45, "rgba(255,255,255,0.9)");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 32, 32);
+      return c;
+    })();
+
+    let w = 0, h = 0, dpr = 1, flakes = [], raf = 0, t = 0;
+
+    function make(initial) {
+      const depth = Math.random();            // 0 jauh, 1 dekat
+      const crystal = depth > 0.38;
+      return {
+        x: Math.random() * w,
+        y: initial ? Math.random() * h : -30,
+        s: crystal ? sprites[Math.floor(Math.random() * sprites.length)] : dot,
+        half: crystal ? 7 + depth * 15 : 2 + Math.random() * 2.5,
+        vy: 0.4 + depth * 1.05,
+        sway: 0.4 + Math.random() * 0.9,
+        ph: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * (crystal ? 0.03 : 0),
+        flip: 0.5 + Math.random() * 1.2,
+        crystal: crystal,
+        a: crystal ? 0.55 + depth * 0.4 : 0.55 + Math.random() * 0.35
+      };
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const want = Math.max(34, Math.min(80, Math.round(w / 15)));
+      while (flakes.length < want) flakes.push(make(true));
+      flakes.length = want;
+    }
+
+    function frame() {
+      t += 0.016;
+      const wind = Math.sin(t * 0.35) * 0.45;   // angin pelan kiri-kanan
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.vy;
+        f.x += Math.sin(t * f.sway + f.ph) * 0.5 + wind * (0.4 + f.half / 22);
+        f.rot += f.vr;
+        if (f.y > h + 30) { flakes[i] = make(false); continue; }
+        if (f.x < -30) f.x = w + 30;
+        else if (f.x > w + 30) f.x = -30;
+        ctx.globalAlpha = f.a;
+        if (f.crystal) {
+          // terbalik 3D pelan
+          const sx = 0.62 + 0.38 * Math.cos(t * f.flip + f.ph);
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.scale(sx, 1);
+          ctx.drawImage(f.s, -f.half, -f.half, f.half * 2, f.half * 2);
+          ctx.restore();
+        } else {
+          ctx.drawImage(f.s, f.x - f.half, f.y - f.half, f.half * 2, f.half * 2);
+        }
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() { if (!raf) raf = requestAnimationFrame(frame); }
+    function stop() { cancelAnimationFrame(raf); raf = 0; }
+
+    resize();
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    start();
+  }
+
+  /* ---------- BONEKA SALJU (jalan-jalan, loncat, melambai) ---------- */
+  function startSnowman() {
+    try { if (sessionStorage.getItem("snowmanOff") === "1") return; } catch (e) {}
+
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const W = 84, PAD = 6;
+
+    const box = document.createElement("div");
+    box.id = "snowman";
+    box.innerHTML =
+      '<div class="sm-rise">' +
+      '<div class="sm-bubble" id="smBubble" role="status"></div>' +
+      '<button type="button" class="sm-close" id="smClose" aria-label="Tutup boneka salju">×</button>' +
+      '<div class="sm-flip"><div class="sm-hop">' +
+      '<svg class="sm-svg" viewBox="0 0 110 134" aria-hidden="true">' +
+        '<ellipse cx="55" cy="130" rx="34" ry="4" fill="rgba(0,0,0,.28)"/>' +
+        '<g class="sm-arm2" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round" fill="none">' +
+          '<path d="M74 66 L98 76"/><path d="M92 73 L97 66"/><path d="M92 73 L98 81"/>' +
+        '</g>' +
+        '<circle cx="55" cy="101" r="28" fill="#f5f9fd" stroke="#c9d6e3" stroke-width="1.5"/>' +
+        '<circle cx="55" cy="66" r="21" fill="#f8fbfe" stroke="#c9d6e3" stroke-width="1.5"/>' +
+        '<circle cx="55" cy="38" r="17" fill="#fbfdff" stroke="#c9d6e3" stroke-width="1.5"/>' +
+        '<circle cx="55" cy="64" r="2.2" fill="#1d2128"/><circle cx="55" cy="74" r="2.2" fill="#1d2128"/><circle cx="55" cy="93" r="2.4" fill="#1d2128"/>' +
+        '<rect x="36" y="50" width="38" height="8" rx="4" fill="#ff4d1f"/>' +
+        '<rect x="63" y="54" width="8" height="20" rx="3" fill="#e63e12" class="sm-tail"/>' +
+        '<rect x="37" y="18" width="36" height="5" rx="2" fill="#14181d"/>' +
+        '<rect x="42" y="3" width="26" height="17" rx="2" fill="#1d2128"/>' +
+        '<rect x="42" y="13" width="26" height="4" fill="#ff4d1f"/>' +
+        '<g class="sm-eyes" fill="#14181d"><circle cx="48" cy="35" r="2.2"/><circle cx="62" cy="35" r="2.2"/></g>' +
+        '<path d="M55 39 L70 42 L55 44 Z" fill="#ff8a1f"/>' +
+        '<g fill="#14181d"><circle cx="46" cy="46" r="1.1"/><circle cx="50" cy="48" r="1.1"/><circle cx="55" cy="48.6" r="1.1"/><circle cx="60" cy="48" r="1.1"/><circle cx="64" cy="46" r="1.1"/></g>' +
+        '<ellipse cx="42" cy="41" rx="3.4" ry="2" fill="#ffb3a1" opacity=".55"/><ellipse cx="68" cy="41" rx="3.4" ry="2" fill="#ffb3a1" opacity=".55"/>' +
+        '<g class="sm-arm" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round" fill="none">' +
+          '<path d="M36 66 L12 46"/><path d="M17 50 L9 49"/><path d="M17 50 L14 41"/>' +
+        '</g>' +
+      '</svg></div></div></div>';
+    document.body.appendChild(box);
+
+    const bubble = box.querySelector("#smBubble");
+    const MSG = [
+      "Halo! Selamat datang 👋",
+      "Selamat Natal & Tahun Baru! 🎄",
+      "Mau download FF atau ML Beta? Tinggal klik kartunya!",
+      "Brr… dingin ya? Download dulu yuk ❄️",
+      "Top up game juga ada lho!",
+      "Jangan lupa join Saluran WhatsApp-nya ya!"
+    ];
+    let mi = 0, hideT = null, raf = 0, blinkT = null;
+    let x = reduce ? PAD : -W - 20, dir = 1, state = reduce ? "idle" : "enter", timer = 0;
+
+    // jangan sampai jalan ke belakang tombol chat / kotak DOWNLOAD-ONLINE di kanan bawah
+    function maxX() {
+      const iw = window.innerWidth;
+      const right = iw < 700 ? iw * 0.44 : iw - 380;
+      return Math.max(PAD + 60, right - W);
+    }
+    function place() {
+      box.style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)";
+      // bubble di kanan kalau muat, kalau tidak pindah ke kiri
+      box.classList.toggle("left", x + 62 + 156 > window.innerWidth);
+    }
+    function setDir(d) { dir = d; box.classList.toggle("face-left", d < 0); }
+    function say(text, ms) {
+      bubble.textContent = text;
+      box.classList.add("talking");
+      clearTimeout(hideT);
+      hideT = setTimeout(() => box.classList.remove("talking"), ms);
+    }
+    function jump() {
+      box.classList.add("jump");
+      setTimeout(() => box.classList.remove("jump"), 1000);
+    }
+    function goWalk() {
+      state = "walk";
+      timer = 3500 + Math.random() * 4500;
+      box.classList.add("walk");
+    }
+    function goIdle() {
+      state = "idle";
+      timer = 4200 + Math.random() * 1800;
+      box.classList.remove("walk");
+      say(MSG[mi++ % MSG.length], timer - 400);
+      if (Math.random() < 0.45) setTimeout(jump, 700);
+    }
+
+    let last = 0;
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - (last || now)) / 1000);
+      last = now;
+      if (state === "enter") {
+        x += 95 * dt;
+        if (x >= 14) { x = 14; goIdle(); }
+      } else if (state === "walk") {
+        x += dir * 44 * dt;
+        const mx = maxX();
+        if (x >= mx) { x = mx; setDir(-1); }
+        else if (x <= PAD) { x = PAD; setDir(1); }
+        timer -= dt * 1000;
+        if (timer <= 0) goIdle();
+      } else if (state === "idle") {
+        timer -= dt * 1000;
+        if (timer <= 0) goWalk();
+      }
+      place();
+    }
+
+    function blink() {
+      box.classList.add("blink");
+      setTimeout(() => box.classList.remove("blink"), 150);
+    }
+    blinkT = setInterval(blink, 3600);
+
+    function stopAll() {
+      cancelAnimationFrame(raf); raf = 0;
+      clearInterval(blinkT);
+      clearTimeout(hideT);
+    }
+
+    box.querySelector("#smClose").addEventListener("click", () => {
+      stopAll();
+      box.classList.add("gone");
+      setTimeout(() => box.remove(), 500);
+      try { sessionStorage.setItem("snowmanOff", "1"); } catch (e) {}
+    });
+
+    window.addEventListener("resize", () => { x = Math.min(x, maxX()); place(); });
+    document.addEventListener("visibilitychange", () => {
+      if (reduce || !box.isConnected) return;
+      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+      else if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    });
+
+    place();
+    if (reduce) {
+      box.classList.add("idle");
+      say(MSG[0], 4200);
+      setInterval(() => say(MSG[mi++ % MSG.length], 4200), 14000);
+    } else {
+      box.classList.add("walk");
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function boot() {
+    if (SNOW_ON) startSnow();
+    if (SNOWMAN_ON) startSnowman();
+  }
+  if (document.body) boot();
+  else document.addEventListener("DOMContentLoaded", boot);
+})();
+
+
+/* ===========================
+ANIMASI TAMBAHAN
+- garis progress scroll di atas layar
+- efek riak (ripple) saat kartu / tombol disentuh
+=========================== */
+(function initExtraMotion() {
+  // garis progress scroll
+  const bar = document.createElement("div");
+  bar.id = "scrollBar";
+  bar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(bar);
+  let ticking = false;
+  function updateBar() {
+    ticking = false;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
+  }
+  window.addEventListener("scroll", () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(updateBar); }
+  }, { passive: true });
+  window.addEventListener("resize", updateBar);
+  updateBar();
+
+  // ripple
+  const SEL = ".poster-card, .trend-item, .glass-btn, .cat-pill, .btn-primary, .buy-btn, .dl-choice, .side-link";
+  document.addEventListener("click", (e) => {
+    const host = e.target && e.target.closest && e.target.closest(SEL);
+    if (!host || e.isTrusted === false) return;
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    host.classList.add("has-ripple");
+    const size = Math.max(rect.width, rect.height) * 1.6;
+    const r = document.createElement("span");
+    r.className = "ripple";
+    r.style.width = r.style.height = size + "px";
+    r.style.left = (e.clientX - rect.left - size / 2) + "px";
+    r.style.top = (e.clientY - rect.top - size / 2) + "px";
+    host.appendChild(r);
+    setTimeout(() => r.remove(), 650);
+  }, { passive: true });
 })();
