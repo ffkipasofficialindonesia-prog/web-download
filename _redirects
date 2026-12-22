@@ -8,3 +8,15 @@
 /home        /index.html   200
 /spin        /index.html   200
 /ffold       /index.html   200
+
+# ---------- LINK PER ITEM ----------
+# muhliskipas.my.id/ff2020 dst: web terbuka dan langsung menampilkan item itu
+# (daftar nama + isinya ada di boot.js dan di blok "LINK LANGSUNG" script.js)
+/ff2020      /index.html   200
+/ff2020/     /ff2020   301
+/ff2022      /index.html   200
+/ff2022/     /ff2022   301
+/ffkipas     /index.html   200
+/ffkipas/    /ffkipas   301
+/mlbeta      /index.html   200
+/mlbeta/     /mlbeta   301

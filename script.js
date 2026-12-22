@@ -67,7 +67,9 @@ function unlockPage() {
         ["groupChatOverlay", "show"],
         ["downloadHowToPopup", "active"],
         ["ffOldChoice", "active"],
-        ["ff22Choice", "active"]
+        ["ff22Choice", "active"],
+        ["mlbetaChoice", "active"],
+        ["ffkipasChoice", "active"]
     ];
     ids.forEach(([id, cls]) => {
         const el = document.getElementById(id);
@@ -156,7 +158,14 @@ const PATH_TO_SECTION = {
     "/cekakun": "cekakun",
     "/cek": "cekakun",
     "/history": "history",
-    "/riwayat": "history"
+    "/riwayat": "history",
+    // link per item -> halaman Download
+    "/ff2020": "download",
+    "/ffold": "download",
+    "/ff2022": "download",
+    "/ffkipas": "download",
+    "/mlbeta": "download",
+    "/ml-beta": "download"
 };
 
 function sectionFromPath(pathname) {
@@ -4440,7 +4449,7 @@ document.addEventListener("click", (e) => {
     } catch (e) {}
     if (sid === "home") {
       const p = (location.pathname || "/").replace(/\/index\.html$/i, "") || "/";
-      const map = { "/download": "download", "/topup": "topup", "/cekakun": "cekakun", "/cek": "cekakun", "/history": "history", "/riwayat": "history" };
+      const map = { "/download": "download", "/topup": "topup", "/cekakun": "cekakun", "/cek": "cekakun", "/history": "history", "/riwayat": "history", "/ff2020": "download", "/ffold": "download", "/ff2022": "download", "/ffkipas": "download", "/mlbeta": "download", "/ml-beta": "download" };
       const key = p.replace(/\/+$/, "") || "/";
       if (map[key]) sid = map[key];
       else if (location.hash && location.hash.length > 1) {
@@ -5038,4 +5047,35 @@ ANIMASI TAMBAHAN
     host.appendChild(r);
     setTimeout(() => r.remove(), 650);
   }, { passive: true });
+})();
+
+/* ===========================
+LINK LANGSUNG — alamat sendiri untuk tiap item (seperti adenpedia.id/like/)
+  muhliskipas.my.id/ff2020  (atau /ffold) -> popup download FF 2020
+  muhliskipas.my.id/ff2022                -> popup download FF 2022
+  muhliskipas.my.id/ffkipas               -> popup download FFKIPAS
+  muhliskipas.my.id/mlbeta  (atau /ml-beta)-> popup download Mobile Legends Beta
+Nama dibaca boot.js (window.__deepLink). Server harus mengarahkan path-nya ke
+index.html: lihat _redirects (Cloudflare Pages) / 404.html (GitHub Pages).
+Mau nambah item baru: tambah di DEEP (boot.js) + OPEN (di bawah) + baris di _redirects.
+=========================== */
+(function initDeepLink() {
+  const key = window.__deepLink;
+  if (!key) return;
+
+  const OPEN = {
+    ff2020: "ffOldOpen",
+    ff2022: "ff22Open",
+    ffkipas: "ffkipasOpen",
+    mlbeta: "mlbetaOpen"
+  };
+
+  function run() {
+    const b = document.getElementById(OPEN[key]);
+    if (b) b.click();
+  }
+
+  // tunggu routing & scroll halaman Download selesai dulu
+  if (document.readyState === "complete") setTimeout(run, 1300);
+  else window.addEventListener("load", () => setTimeout(run, 1300));
 })();
