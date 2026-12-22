@@ -4594,13 +4594,31 @@ ANIMASI — kartu muncul bertahap saat di-scroll
   // browser lama tanpa IntersectionObserver: biarkan tampil biasa
   if (!("IntersectionObserver" in window)) return;
 
+  // arah scroll terakhir: "down" = ke bawah, "up" = ke atas
+  let dir = "down";
+  let lastY = window.pageYOffset;
+  window.addEventListener("scroll", () => {
+    const y = window.pageYOffset;
+    if (Math.abs(y - lastY) > 2) dir = y > lastY ? "down" : "up";
+    lastY = y;
+  }, { passive: true });
+
+  // muncul saat masuk layar (dari bawah kalau scroll ke bawah, dari atas kalau
+  // scroll ke atas), dan di-reset saat sudah keluar layar sepenuhnya supaya
+  // animasinya main lagi waktu dilihat berikutnya
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
-      if (!en.isIntersecting) return;
-      en.target.classList.add("in");
-      io.unobserve(en.target);
+      const el = en.target;
+      if (en.isIntersecting && en.intersectionRatio >= 0.12) {
+        if (!el.classList.contains("in")) {
+          el.setAttribute("data-dir", dir);
+          el.classList.add("in");
+        }
+      } else if (!en.isIntersecting && el.classList.contains("in")) {
+        el.classList.remove("in");
+      }
     });
-  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  }, { threshold: [0, 0.12], rootMargin: "0px 0px -6% 0px" });
 
   // jeda antar kartu dalam satu grid, dihitung dari urutannya
   targets.forEach((el) => {
@@ -5078,4 +5096,36 @@ Mau nambah item baru: tambah di DEEP (boot.js) + OPEN (di bawah) + baris di _red
   // tunggu routing & scroll halaman Download selesai dulu
   if (document.readyState === "complete") setTimeout(run, 1300);
   else window.addEventListener("load", () => setTimeout(run, 1300));
+})();
+
+/* ===========================
+HEADER GESER — turun-naik mengikuti arah scroll
+Scroll ke bawah: header geser ke atas (hilang). Scroll ke atas: muncul lagi.
+Mau matikan: HEADER_AUTOHIDE = false.
+=========================== */
+(function initHeaderAutoHide() {
+  const HEADER_AUTOHIDE = true;
+  if (!HEADER_AUTOHIDE) return;
+  const header = document.querySelector(".header");
+  if (!header) return;
+  let lastY = window.pageYOffset;
+  let ticking = false;
+
+  function update() {
+    ticking = false;
+    const y = Math.max(0, window.pageYOffset);
+    const dy = y - lastY;
+    const menuOpen =
+      document.getElementById("sideMenu")?.classList.contains("open") ||
+      document.getElementById("searchPanel")?.classList.contains("show");
+    if (y < 120 || menuOpen) {
+      header.classList.remove("nav-hide");
+    } else if (Math.abs(dy) > 6) {
+      header.classList.toggle("nav-hide", dy > 0);
+    }
+    if (Math.abs(dy) > 6 || y < 120) lastY = y;
+  }
+  window.addEventListener("scroll", () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
 })();
