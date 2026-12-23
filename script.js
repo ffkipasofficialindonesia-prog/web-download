@@ -1197,6 +1197,15 @@ SLIDER — geser otomatis, bisa diklik & digeser
         if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
     }, true);
 
+    // slide ML Beta (paling depan): buka popup download Mobile Legends Beta
+    const mlBetaSlide = document.getElementById("slideMlBeta");
+    if (mlBetaSlide) {
+        mlBetaSlide.addEventListener("click", () => {
+            const btn = document.getElementById("mlbetaOpen");
+            if (btn) btn.click();
+        });
+    }
+
     // slide 2: buka pilihan download FF Old 2020
     const ffOldSlide = document.getElementById("slideFfOld");
     if (ffOldSlide) {
@@ -4641,16 +4650,14 @@ ANIMASI — kartu muncul bertahap saat di-scroll
 
 
 /* ===========================
-SALJU TURUN + BONEKA SALJU
+SALJU TURUN
 - salju: kepingan bunga salju (6 model, berputar & terbalik 3D) + titik halus
   digambar sekali ke sprite lalu dipakai ulang, jadi ringan
 - pointer-events none, tidak ganggu klik, berhenti saat tab disembunyikan
-- boneka salju menyapa pengunjung (bubble ganti-ganti), ada tombol × buat nutup
-- mau matikan: SNOW_ON / SNOWMAN_ON = false, atau hapus blok ini
+- mau matikan: SNOW_ON = false, atau hapus blok ini
 =========================== */
 (function initSnow() {
   const SNOW_ON = true;
-  const SNOWMAN_ON = true;
 
   /* ---------- SALJU ---------- */
   function startSnow() {
@@ -4870,153 +4877,8 @@ SALJU TURUN + BONEKA SALJU
     start();
   }
 
-  /* ---------- BONEKA SALJU (jalan-jalan, loncat, melambai) ---------- */
-  function startSnowman() {
-    try { if (sessionStorage.getItem("snowmanOff") === "1") return; } catch (e) {}
-
-    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const W = 84, PAD = 6;
-
-    const box = document.createElement("div");
-    box.id = "snowman";
-    box.innerHTML =
-      '<div class="sm-rise">' +
-      '<div class="sm-bubble" id="smBubble" role="status"></div>' +
-      '<button type="button" class="sm-close" id="smClose" aria-label="Tutup boneka salju">×</button>' +
-      '<div class="sm-flip"><div class="sm-hop">' +
-      '<svg class="sm-svg" viewBox="0 0 110 134" aria-hidden="true">' +
-        '<ellipse cx="55" cy="130" rx="34" ry="4" fill="rgba(0,0,0,.28)"/>' +
-        '<g class="sm-arm2" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round" fill="none">' +
-          '<path d="M74 66 L98 76"/><path d="M92 73 L97 66"/><path d="M92 73 L98 81"/>' +
-        '</g>' +
-        '<circle cx="55" cy="101" r="28" fill="#f5f9fd" stroke="#c9d6e3" stroke-width="1.5"/>' +
-        '<circle cx="55" cy="66" r="21" fill="#f8fbfe" stroke="#c9d6e3" stroke-width="1.5"/>' +
-        '<circle cx="55" cy="38" r="17" fill="#fbfdff" stroke="#c9d6e3" stroke-width="1.5"/>' +
-        '<circle cx="55" cy="64" r="2.2" fill="#1d2128"/><circle cx="55" cy="74" r="2.2" fill="#1d2128"/><circle cx="55" cy="93" r="2.4" fill="#1d2128"/>' +
-        '<rect x="36" y="50" width="38" height="8" rx="4" fill="#ff4d1f"/>' +
-        '<rect x="63" y="54" width="8" height="20" rx="3" fill="#e63e12" class="sm-tail"/>' +
-        '<rect x="37" y="18" width="36" height="5" rx="2" fill="#14181d"/>' +
-        '<rect x="42" y="3" width="26" height="17" rx="2" fill="#1d2128"/>' +
-        '<rect x="42" y="13" width="26" height="4" fill="#ff4d1f"/>' +
-        '<g class="sm-eyes" fill="#14181d"><circle cx="48" cy="35" r="2.2"/><circle cx="62" cy="35" r="2.2"/></g>' +
-        '<path d="M55 39 L70 42 L55 44 Z" fill="#ff8a1f"/>' +
-        '<g fill="#14181d"><circle cx="46" cy="46" r="1.1"/><circle cx="50" cy="48" r="1.1"/><circle cx="55" cy="48.6" r="1.1"/><circle cx="60" cy="48" r="1.1"/><circle cx="64" cy="46" r="1.1"/></g>' +
-        '<ellipse cx="42" cy="41" rx="3.4" ry="2" fill="#ffb3a1" opacity=".55"/><ellipse cx="68" cy="41" rx="3.4" ry="2" fill="#ffb3a1" opacity=".55"/>' +
-        '<g class="sm-arm" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round" fill="none">' +
-          '<path d="M36 66 L12 46"/><path d="M17 50 L9 49"/><path d="M17 50 L14 41"/>' +
-        '</g>' +
-      '</svg></div></div></div>';
-    document.body.appendChild(box);
-
-    const bubble = box.querySelector("#smBubble");
-    const MSG = [
-      "Halo! Selamat datang 👋",
-      "Selamat Natal & Tahun Baru! 🎄",
-      "Mau download FF atau ML Beta? Tinggal klik kartunya!",
-      "Brr… dingin ya? Download dulu yuk ❄️",
-      "Top up game juga ada lho!",
-      "Jangan lupa join Saluran WhatsApp-nya ya!"
-    ];
-    let mi = 0, hideT = null, raf = 0, blinkT = null;
-    let x = reduce ? PAD : -W - 20, dir = 1, state = reduce ? "idle" : "enter", timer = 0;
-
-    // jangan sampai jalan ke belakang tombol chat / kotak DOWNLOAD-ONLINE di kanan bawah
-    function maxX() {
-      const iw = window.innerWidth;
-      const right = iw < 700 ? iw * 0.44 : iw - 380;
-      return Math.max(PAD + 60, right - W);
-    }
-    function place() {
-      box.style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)";
-      // bubble di kanan kalau muat, kalau tidak pindah ke kiri
-      box.classList.toggle("left", x + 62 + 156 > window.innerWidth);
-    }
-    function setDir(d) { dir = d; box.classList.toggle("face-left", d < 0); }
-    function say(text, ms) {
-      bubble.textContent = text;
-      box.classList.add("talking");
-      clearTimeout(hideT);
-      hideT = setTimeout(() => box.classList.remove("talking"), ms);
-    }
-    function jump() {
-      box.classList.add("jump");
-      setTimeout(() => box.classList.remove("jump"), 1000);
-    }
-    function goWalk() {
-      state = "walk";
-      timer = 3500 + Math.random() * 4500;
-      box.classList.add("walk");
-    }
-    function goIdle() {
-      state = "idle";
-      timer = 4200 + Math.random() * 1800;
-      box.classList.remove("walk");
-      say(MSG[mi++ % MSG.length], timer - 400);
-      if (Math.random() < 0.45) setTimeout(jump, 700);
-    }
-
-    let last = 0;
-    function tick(now) {
-      raf = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - (last || now)) / 1000);
-      last = now;
-      if (state === "enter") {
-        x += 95 * dt;
-        if (x >= 14) { x = 14; goIdle(); }
-      } else if (state === "walk") {
-        x += dir * 44 * dt;
-        const mx = maxX();
-        if (x >= mx) { x = mx; setDir(-1); }
-        else if (x <= PAD) { x = PAD; setDir(1); }
-        timer -= dt * 1000;
-        if (timer <= 0) goIdle();
-      } else if (state === "idle") {
-        timer -= dt * 1000;
-        if (timer <= 0) goWalk();
-      }
-      place();
-    }
-
-    function blink() {
-      box.classList.add("blink");
-      setTimeout(() => box.classList.remove("blink"), 150);
-    }
-    blinkT = setInterval(blink, 3600);
-
-    function stopAll() {
-      cancelAnimationFrame(raf); raf = 0;
-      clearInterval(blinkT);
-      clearTimeout(hideT);
-    }
-
-    box.querySelector("#smClose").addEventListener("click", () => {
-      stopAll();
-      box.classList.add("gone");
-      setTimeout(() => box.remove(), 500);
-      try { sessionStorage.setItem("snowmanOff", "1"); } catch (e) {}
-    });
-
-    window.addEventListener("resize", () => { x = Math.min(x, maxX()); place(); });
-    document.addEventListener("visibilitychange", () => {
-      if (reduce || !box.isConnected) return;
-      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
-      else if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
-    });
-
-    place();
-    if (reduce) {
-      box.classList.add("idle");
-      say(MSG[0], 4200);
-      setInterval(() => say(MSG[mi++ % MSG.length], 4200), 14000);
-    } else {
-      box.classList.add("walk");
-      raf = requestAnimationFrame(tick);
-    }
-  }
-
   function boot() {
     if (SNOW_ON) startSnow();
-    if (SNOWMAN_ON) startSnowman();
   }
   if (document.body) boot();
   else document.addEventListener("DOMContentLoaded", boot);
