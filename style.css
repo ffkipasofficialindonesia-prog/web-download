@@ -5467,3 +5467,23 @@ body::after {
     transition: none;
   }
 }
+
+/* ---------- Logo jam: jarum berputar ---------- */
+
+.logo-svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+  animation: logoWiggle 7s ease-in-out 1.6s infinite;
+  transform-origin: 50% 60%;
+}
+
+/* jarum diputar lewat SMIL (<animateTransform> di index.html), bukan CSS,
+   supaya tetap jalan di semua browser dan tidak ikut mati oleh mode
+   "kurangi animasi" milik HP / PC */
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-svg {
+    animation: none;
+  }
+}
