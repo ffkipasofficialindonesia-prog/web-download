@@ -5487,3 +5487,14 @@ body::after {
     animation: none;
   }
 }
+
+/* ---------- Trending otomatis: peringkat ---------- */
+
+.trend-item.is-off {
+  display: none !important;
+}
+
+.trend-item {
+  position: relative;
+}
+

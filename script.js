@@ -4991,3 +4991,112 @@ Mau matikan: HEADER_AUTOHIDE = false.
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
   }, { passive: true });
 })();
+
+/* ===========================
+TRENDING OTOMATIS — aplikasi yang paling banyak diklik
+- Tiap klik (asli, bukan klik otomatis dari script) pada kartu / slide / item
+  Trending dihitung ke Firebase: ffkipas_stats/appClicks/<nama>
+  (path ffkipas_stats sudah ada di rules kamu: .read & .write true)
+- Saat web dibuka, 6 teratas ditampilkan urut dari klik terbanyak, dan jumlah klik di bawah namanya. Kalau Firebase belum siap / belum
+  ada data, urutan bawaan di index.html yang dipakai.
+- Tambah aplikasi baru: tambah 1 <button class="trend-item" data-app="..."> di
+  index.html + 1 baris di APPS di bawah.
+=========================== */
+(function initTrending() {
+  const TOP_N = 6;
+  const DB_PATH = "ffkipas_stats/appClicks";
+
+  // kunci -> elemen yang dihitung kliknya
+  const APPS = {
+    "ff2020":   '#ffOldOpen, #slideFfOld, .trend-item[data-app="ff2020"]',
+    "ff2022":   '#ff22Open, #slideFf22, .trend-item[data-app="ff2022"]',
+    "mlbeta":   '#mlbbBetaLink, #slideMlBeta, .trend-item[data-app="mlbeta"]',
+    "ffkipas":  '#ffkipasLink, .trend-item[data-app="ffkipas"]',
+    "cekakun":  '.poster-hit[data-go="cekakun"], .trend-item[data-app="cekakun"]',
+    "topup-ff": '.poster-card[data-game="FREE FIRE"] .poster-hit, .trend-item[data-app="topup-ff"]',
+    "topup-ml": '.poster-card[data-game="MOBILE LEGENDS"] .poster-hit, .trend-item[data-app="topup-ml"]'
+  };
+
+  const grid = document.getElementById("trendGrid");
+  if (!grid) return;
+  const items = Array.from(grid.querySelectorAll(".trend-item[data-app]"));
+  const order0 = items.map((el) => el.getAttribute("data-app"));
+
+  function fmt(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + "jt";
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(".", ",").replace(",0", "") + "rb";
+    return String(n);
+  }
+
+  function render(counts) {
+    counts = counts || {};
+    const sorted = items.slice().sort((a, b) => {
+      const ka = a.getAttribute("data-app"), kb = b.getAttribute("data-app");
+      const d = (Number(counts[kb]) || 0) - (Number(counts[ka]) || 0);
+      return d !== 0 ? d : order0.indexOf(ka) - order0.indexOf(kb);
+    });
+    sorted.forEach((el, i) => {
+      const key = el.getAttribute("data-app");
+      const n = Number(counts[key]) || 0;
+      grid.appendChild(el);                       // susun ulang sesuai peringkat
+      el.classList.toggle("is-off", i >= TOP_N);  // sisanya disembunyikan
+      const small = el.querySelector("small");
+      if (small) {
+        const base = small.getAttribute("data-base") || small.textContent;
+        small.textContent = n > 0 ? fmt(n) + " klik" : base;   // ada data: tampilkan jumlah klik
+      }
+    });
+  }
+  render({});   // langsung pakai urutan bawaan + batas 6 item
+
+  // ---------- hitung klik ----------
+  const pending = {};
+  let flushTimer = null;
+  const lastHit = {};
+
+  function flush() {
+    if (typeof gcDb === "undefined" || !gcDb || !gcReady) return false;
+    Object.keys(pending).forEach((key) => {
+      const add = pending[key];
+      delete pending[key];
+      try {
+        gcDb.ref(DB_PATH + "/" + key).transaction((c) => (typeof c === "number" && c >= 0 ? c : 0) + add).catch(() => {});
+      } catch (e) {}
+    });
+    return true;
+  }
+  function queueHit(key) {
+    const now = Date.now();
+    if (lastHit[key] && now - lastHit[key] < 2500) return;  // tahan spam klik
+    lastHit[key] = now;
+    pending[key] = (pending[key] || 0) + 1;
+    if (!flush() && !flushTimer) {
+      let tries = 0;
+      flushTimer = setInterval(() => {
+        tries++;
+        if (flush() || tries > 30) { clearInterval(flushTimer); flushTimer = null; }
+      }, 1000);
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.isTrusted) return;       // klik buatan script (trending -> kartu) tidak dihitung dua kali
+    const t = e.target;
+    if (!t || !t.closest) return;
+    for (const key in APPS) {
+      if (t.closest(APPS[key])) { queueHit(key); return; }
+    }
+  }, true);
+
+  // ---------- baca data & urutkan ----------
+  let tries = 0;
+  const readTimer = setInterval(() => {
+    tries++;
+    if (typeof gcDb !== "undefined" && gcDb && gcReady) {
+      clearInterval(readTimer);
+      gcDb.ref(DB_PATH).once("value").then((snap) => render(snap.val() || {})).catch(() => {});
+    } else if (tries > 30) {
+      clearInterval(readTimer);
+    }
+  }, 500);
+})();
