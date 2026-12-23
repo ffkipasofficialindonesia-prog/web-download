@@ -4997,7 +4997,7 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
 - Tiap klik (asli, bukan klik otomatis dari script) pada kartu / slide / item
   Trending dihitung ke Firebase: ffkipas_stats/appClicks/<nama>
   (path ffkipas_stats sudah ada di rules kamu: .read & .write true)
-- Saat web dibuka, 6 teratas ditampilkan urut dari klik terbanyak, dan jumlah klik di bawah namanya. Kalau Firebase belum siap / belum
+- Saat web dibuka, 6 teratas ditampilkan urut dari klik terbanyak, (jumlah klik tidak ditampilkan). Kalau Firebase belum siap / belum
   ada data, urutan bawaan di index.html yang dipakai.
 - Tambah aplikasi baru: tambah 1 <button class="trend-item" data-app="..."> di
   index.html + 1 baris di APPS di bawah.
@@ -5022,12 +5022,6 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
   const items = Array.from(grid.querySelectorAll(".trend-item[data-app]"));
   const order0 = items.map((el) => el.getAttribute("data-app"));
 
-  function fmt(n) {
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + "jt";
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(".", ",").replace(",0", "") + "rb";
-    return String(n);
-  }
-
   function render(counts) {
     counts = counts || {};
     const sorted = items.slice().sort((a, b) => {
@@ -5043,7 +5037,7 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
       const small = el.querySelector("small");
       if (small) {
         const base = small.getAttribute("data-base") || small.textContent;
-        small.textContent = n > 0 ? fmt(n) + " klik" : base;   // ada data: tampilkan jumlah klik
+        small.textContent = base;   // jumlah klik tidak ditampilkan, cuma dipakai untuk urutan
       }
     });
   }
