@@ -5041,7 +5041,21 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
       }
     });
   }
-  render({});   // langsung pakai urutan bawaan + batas 6 item
+  // Supaya tidak "loncat" saat refresh: grid Trending disembunyikan (html.trend-wait,
+  // dipasang boot.js) sampai urutannya final. Urutan terakhir disimpan di
+  // localStorage, jadi kunjungan berikutnya langsung tampil urut tanpa nunggu Firebase.
+  const CACHE_KEY = "trend_rank_v1";
+  let revealed = false;
+  function reveal() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove("trend-wait");
+  }
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}
+  render(cached && typeof cached === "object" ? cached : {});
+  if (cached) reveal();            // sudah ada urutan tersimpan -> langsung tampil
+  setTimeout(reveal, 2200);        // Firebase lama / gagal -> tampil urutan bawaan
 
   // ---------- hitung klik ----------
   const pending = {};
@@ -5088,9 +5102,14 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     tries++;
     if (typeof gcDb !== "undefined" && gcDb && gcReady) {
       clearInterval(readTimer);
-      gcDb.ref(DB_PATH).once("value").then((snap) => render(snap.val() || {})).catch(() => {});
+      gcDb.ref(DB_PATH).once("value").then((snap) => {
+          const data = snap.val() || {};
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+          if (!revealed) { render(data); reveal(); }   // sudah tampil -> jangan diacak lagi, dipakai kunjungan berikutnya
+        }).catch(() => { reveal(); });
     } else if (tries > 30) {
       clearInterval(readTimer);
+      reveal();
     }
   }, 500);
 })();

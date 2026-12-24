@@ -5498,3 +5498,8 @@ body::after {
   position: relative;
 }
 
+
+/* Trending: jangan tampil sebelum urutannya final (anti loncat saat refresh) */
+html.trend-wait #trendGrid {
+  visibility: hidden;
+}

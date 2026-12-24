@@ -1,6 +1,14 @@
 /* Pasang class halaman (spa-home / spa-topup / ...) sedetik sebelum konten
    digambar, supaya web langsung tampil saat refresh tanpa nunggu script.js
    dan script iklan/Firebase selesai dimuat. */
+// Trending disembunyikan dulu sampai urutannya final (dibuka oleh script.js);
+// pengaman: apa pun yang terjadi, dibuka paksa setelah 3 detik.
+(function () {
+  var d = document.documentElement;
+  d.classList.add("trend-wait");
+  setTimeout(function () { d.classList.remove("trend-wait"); }, 3000);
+})();
+
 (function () {
   var MAP = {
     "/download": "download", "/topup": "topup",
