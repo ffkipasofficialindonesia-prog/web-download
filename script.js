@@ -4633,6 +4633,10 @@ ANIMASI — kartu muncul bertahap saat di-scroll
   targets.forEach((el) => {
     const sibs = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
     el.style.setProperty("--d", (Math.min(sibs % 6, 5) * 0.06) + "s");
+    // yang sudah kelihatan saat web dibuka jangan disembunyikan lagi (itu bikin kedip/jeda);
+    // animasi muncul hanya untuk yang masih di bawah layar
+    const top = el.getBoundingClientRect().top;
+    if (top < window.innerHeight) return;
     el.classList.add("reveal");
     io.observe(el);
   });
