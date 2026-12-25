@@ -5498,8 +5498,47 @@ body::after {
   position: relative;
 }
 
+/* ---------- Popup download: rapi (× di pojok, ikon aplikasi, tombol utama oranye) ---------- */
 
-/* Trending: jangan tampil sebelum urutannya final (anti loncat saat refresh) */
-html.trend-wait #trendGrid {
-  visibility: hidden;
+.dl-choice-box { position: relative; padding-top: 28px; }
+
+.dl-choice-box > .close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  margin: 0;
+  padding: 4px 6px;
+  z-index: 1;
 }
+
+.dl-choice-box h2 { padding: 0 22px; line-height: 1.25; }
+
+.dl-solo-ico {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto -2px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #ff6a3d, #e03a10);
+  box-shadow: 0 8px 22px rgba(255, 77, 31, 0.28);
+}
+
+.dl-solo-ico img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.dl-choice-solo {
+  border-color: rgba(255, 77, 31, 0.55);
+  background: rgba(255, 77, 31, 0.08);
+}
+
+.dl-choice-solo .dl-choice-tag {
+  background: #ff4d1f;
+  border: 0;
+  color: #fff;
+}
+
+.dl-choice-solo small { color: #a9a9a9; }
