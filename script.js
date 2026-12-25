@@ -478,8 +478,10 @@ function bumpDownloadCount(by = 1) {
 
 // Fallback animasi lokal sebelum Firebase siap
 if (counter) {
-    counter.textContent = "0";
-    animateDownloadCount(0);
+    // boot.js sudah mengisi angka terakhir -> lanjut dari situ, jangan balik ke 0
+    const cur = parseInt(String(counter.textContent).replace(/\D/g, ""), 10) || 0;
+    downloadCountShown = cur;
+    animateDownloadCount(cur);
 }
 
 /* ===========================

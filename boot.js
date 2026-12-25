@@ -49,6 +49,54 @@
   } catch (e) {}
 })();
 
+// ===== Angka Download & Online langsung tampil (tidak mulai dari 0 / "—") =====
+// Dicat secepat elemennya ada, pakai angka terakhir yang tersimpan, lalu diperbarui
+// langsung dari Firebase (REST) tanpa nunggu script.js.
+(function () {
+  var BASE = "https://ffkipas-a1e66-default-rtdb.asia-southeast1.firebasedatabase.app/";
+  var S = { dl: null, on: null };
+  try {
+    S.dl = localStorage.getItem("stat_dl_v1");
+    S.on = localStorage.getItem("stat_on_v1");
+  } catch (e) {}
+  function fmt(n) { return Number(n).toLocaleString("id-ID"); }
+  function paint() {
+    var a = document.getElementById("counter"), b = document.getElementById("onlineCounter");
+    if (a && S.dl != null) a.textContent = fmt(S.dl);
+    if (b && S.on != null) b.textContent = fmt(S.on);
+    return !!(a && b);
+  }
+  var mo = null;
+  try {
+    mo = new MutationObserver(function () { if (paint()) mo.disconnect(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  document.addEventListener("DOMContentLoaded", function () { paint(); if (mo) mo.disconnect(); });
+
+  function save(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  try {
+    fetch(BASE + "ffkipas_stats/totalDownloads.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (n) {
+        n = Number(n);
+        if (!isFinite(n) || n < 0) return;
+        S.dl = n; save("stat_dl_v1", n); paint();
+      }).catch(function () {});
+    fetch(BASE + "ffkipas_presence.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) {
+        if (!v || typeof v !== "object") return;
+        var now = Date.now(), c = 0;
+        Object.keys(v).forEach(function (k) {
+          var row = v[k];
+          if (row && typeof row.ts === "number" && now - row.ts <= 90000) c++;
+        });
+        c = Math.max(1, c);     // pengunjung ini sendiri selalu dihitung online
+        S.on = c; save("stat_on_v1", c); paint();
+      }).catch(function () {});
+  } catch (e) {}
+})();
+
 (function () {
   var MAP = {
     "/download": "download", "/topup": "topup",

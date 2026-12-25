@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 </head>
 <body class="spa-home">
-<script src="boot.js?v=20261225g"></script>
+<script src="boot.js?v=20261225h"></script>
 
 <header class="header">
     <a href="#home" class="logo" aria-label="Beranda">
@@ -615,10 +615,6 @@
   </div>
 </div>
 
-<!-- Social Bar -->
-<script data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
-
-
 <!-- FF 2020: PILIH LINK (ganti link di sini) -->
 <div class="popup dl-choice-popup" id="ffOldChoice" data-open="ffOldOpen">
     <div class="popup-box dl-choice-box">
@@ -893,6 +889,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
+<!-- script.js dimuat DULUAN (sebelum script iklan yang memblokir) supaya web langsung hidup -->
+<script src="script.js?v=20261225h"></script>
+
 <!-- Social Bar extra -->
 <script data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
 <!-- Popunder (load 5x + frequent JS reinject) -->
@@ -904,8 +903,9 @@
 
 <!-- Social Bar -->
 <script data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
+<!-- Social Bar -->
+<script data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
 
-<script src="script.js?v=20261225g"></script>
 
 </body>
 </html>
