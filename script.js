@@ -277,8 +277,14 @@ window.addEventListener("popstate", (e) => {
 });
 
 // Saat load: scroll ke section (ulang beberapa kali biar tidak loncat balik)
+// user sudah menggeser halaman sendiri -> link langsung (/topup, /ffkipas, ...) tidak boleh menariknya lagi
+window.__userScrolled = false;
+["touchmove", "wheel", "keydown", "mousedown"].forEach((ev) =>
+    window.addEventListener(ev, () => { window.__userScrolled = true; }, { passive: true, once: true })
+);
+
 function bootRoute() {
-    const run = () => applyRouteFromLocation();
+    const run = () => { if (window.__userScrolled) return; applyRouteFromLocation(); };
     setTimeout(run, 40);
     setTimeout(run, 200);
     window.addEventListener("load", () => {
@@ -4403,7 +4409,7 @@ POPUNDER + SMARTLINK — CPM boost (sering)
 /* ===========================
 SPA PAGE SWITCH (home kartu → topup/cekakun)
 =========================== */
-function setSpaPage(sectionId) {
+function setSpaPage(sectionId, noScroll) {
   const page = sectionId || "home";
   const body = document.body;
   ["spa-home","spa-download","spa-topup","spa-cekakun","spa-history"].forEach(c => body.classList.remove(c));
@@ -4412,7 +4418,9 @@ function setSpaPage(sectionId) {
   } else {
     body.classList.add("spa-" + page);
   }
-  // scroll top when switching page
+  // scroll top hanya saat user pindah halaman (klik/back). Saat web baru dibuka TIDAK,
+  // supaya kalau user sudah scroll waktu masih loading, halaman tidak ditarik balik ke atas.
+  if (noScroll) return;
   try {
     window.scrollTo({ top: 0, behavior: "auto" });
   } catch (e) {
@@ -4452,7 +4460,7 @@ document.addEventListener("click", (e) => {
 
 // initial spa class from route
 (function bootSpa() {
-  function apply() {
+  function apply(isPop) {
     let sid = "home";
     try {
       const params = new URLSearchParams(location.search || "");
@@ -4468,11 +4476,14 @@ document.addEventListener("click", (e) => {
         if (document.getElementById(h)) sid = h;
       }
     }
-    setSpaPage(sid);
+    // buka web pertama kali: jangan scroll (home sudah di atas; kalau user sudah scroll, biarkan)
+    setSpaPage(sid, !isPop);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
-  else apply();
-  window.addEventListener("popstate", () => setTimeout(apply, 10));
+  // script.js ada di akhir <body>, elemen sudah ada: langsung pasang kelas halaman,
+  // jangan tunggu DOMContentLoaded (yang tertahan script iklan) supaya link /topup, /ffkipas
+  // dst langsung benar dan tidak mengubah tinggi halaman belakangan
+  apply(false);
+  window.addEventListener("popstate", () => setTimeout(() => apply(true), 10));
 })();
 
 /* ===========================
