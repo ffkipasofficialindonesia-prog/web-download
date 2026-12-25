@@ -475,6 +475,7 @@ function initDownloadStats() {
             downloadCountAnimId = null;
             downloadCountShown = n;
             if (counter) counter.textContent = n.toLocaleString("id-ID");
+            document.documentElement.classList.remove("stat-wait-dl");
             return;
         }
         animateDownloadCount(n);   // kenaikan berikutnya (ada yang download) tetap beranimasi
@@ -1799,6 +1800,7 @@ function updateOnlineUI(count) {
     const el = document.getElementById("onlineCounter");
     if (el) {
         el.textContent = n.toLocaleString("id-ID");
+        document.documentElement.classList.remove("stat-wait-on");
     }
     const label = document.getElementById("gcOnlineLabel");
     if (label) {

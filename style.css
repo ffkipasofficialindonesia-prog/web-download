@@ -5523,3 +5523,9 @@ body::after {
 }
 
 .dl-choice-solo small { color: #a9a9a9; }
+
+/* Angka Download / Online disembunyikan sampai angka realtime datang (diatur boot.js) */
+html.stat-wait-dl #counter,
+html.stat-wait-on #onlineCounter {
+  visibility: hidden;
+}
