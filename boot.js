@@ -1,12 +1,52 @@
 /* Pasang class halaman (spa-home / spa-topup / ...) sedetik sebelum konten
    digambar, supaya web langsung tampil saat refresh tanpa nunggu script.js
    dan script iklan/Firebase selesai dimuat. */
-// Trending disembunyikan dulu sampai urutannya final (dibuka oleh script.js);
-// pengaman: apa pun yang terjadi, dibuka paksa setelah 3 detik.
+// ===== Trending langsung urut sesuai klik terbanyak, tanpa jeda =====
+// 1) Urutan terakhir (localStorage) dipasang lewat CSS SEBELUM halaman digambar.
+// 2) Di saat yang sama data klik terbaru diambil langsung dari Firebase (REST, tidak
+//    nunggu script.js / iklan), lalu urutan dipasang begitu datang dan disimpan untuk
+//    kunjungan berikutnya.
+// Daftar kunci ini harus sama dengan data-app di #trendGrid (index.html) dan APPS di script.js.
 (function () {
-  var d = document.documentElement;
-  d.classList.add("trend-wait");
-  setTimeout(function () { d.classList.remove("trend-wait"); }, 3000);
+  var KEYS = ["ff2020", "ff2022", "mlbeta", "ffkipas", "cekakun", "topup-ff", "topup-ml"];
+  var TOP_N = 6, CACHE = "trend_rank_v1";
+  var DB = "https://ffkipas-a1e66-default-rtdb.asia-southeast1.firebasedatabase.app/ffkipas_stats/appClicks.json";
+  var st = document.createElement("style");
+  document.head.appendChild(st);
+
+  function css(c) {
+    var out = "";
+    KEYS.map(function (k, i) { return { k: k, i: i, n: Number(c && c[k]) || 0 }; })
+      .sort(function (a, b) { return b.n - a.n || a.i - b.i; })
+      .forEach(function (x, r) {
+        var sel = '#trendGrid .trend-item[data-app="' + x.k + '"]';
+        out += sel + "{order:" + r + "}";
+        if (r >= TOP_N) out += sel + "{display:none}";
+      });
+    return out;
+  }
+  function same(a, b) {
+    return KEYS.every(function (k) { return (Number(a && a[k]) || 0) === (Number(b && b[k]) || 0); });
+  }
+
+  var cur = null;
+  try { cur = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
+  if (!cur || typeof cur !== "object") cur = null;
+  st.textContent = css(cur);
+
+  try {
+    fetch(DB, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || typeof d !== "object") return;
+        try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch (e) {}
+        if (same(d, cur)) return;                 // urutan sama -> tidak ada yang berubah di layar
+        cur = d;
+        st.textContent = css(d);
+        if (window.__trendRender) window.__trendRender(d);   // script.js sudah jalan -> sinkronkan
+      })
+      .catch(function () {});
+  } catch (e) {}
 })();
 
 (function () {

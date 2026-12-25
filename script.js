@@ -5048,6 +5048,7 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}
   render(cached && typeof cached === "object" ? cached : {});
+  window.__trendRender = render;   // dipanggil boot.js kalau data klik terbaru datang setelah script ini jalan
 
   // ---------- hitung klik ----------
   const pending = {};
