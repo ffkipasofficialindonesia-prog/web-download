@@ -464,10 +464,20 @@ function initDownloadStats() {
         }
     }).catch(() => {});
 
+    let firstValue = true;
     ref.on("value", (snap) => {
         const n = Number(snap.val());
         if (!Number.isFinite(n) || n < 0) return;
-        animateDownloadCount(n);
+        if (firstValue) {
+            // angka pertama dari Firebase: langsung tampil, JANGAN animasi naik dari 0
+            firstValue = false;
+            if (downloadCountAnimId) cancelAnimationFrame(downloadCountAnimId);
+            downloadCountAnimId = null;
+            downloadCountShown = n;
+            if (counter) counter.textContent = n.toLocaleString("id-ID");
+            return;
+        }
+        animateDownloadCount(n);   // kenaikan berikutnya (ada yang download) tetap beranimasi
     });
 }
 
@@ -487,7 +497,7 @@ if (counter) {
     // boot.js sudah mengisi angka terakhir -> lanjut dari situ, jangan balik ke 0
     const cur = parseInt(String(counter.textContent).replace(/\D/g, ""), 10) || 0;
     downloadCountShown = cur;
-    animateDownloadCount(cur);
+    counter.textContent = cur.toLocaleString("id-ID");
 }
 
 /* ===========================
