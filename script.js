@@ -4333,6 +4333,9 @@ POPUNDER + SMARTLINK — CPM boost (sering)
 =========================== */
 (function initFrequentPopunder() {
   const POPUNDER_SRC = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
+  // SAKLAR IKLAN: false = 1 Popunder + 1 Social Bar saat web dibuka (lebih ringan)
+  //               true  = iklan dobel seperti sebelumnya
+  const IKLAN_DOBEL = false;
   const SOCIAL_SRC = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
   const SMART_SRC = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
   // Cooldown ketat = popunder lebih sering
@@ -4416,15 +4419,22 @@ POPUNDER + SMARTLINK — CPM boost (sering)
   }
 
   document.addEventListener("click", onImportantClick, { passive: true });
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) loadPopunder(true);
-  });
+  // Hanya jalan kalau IKLAN_DOBEL = true
+  if (IKLAN_DOBEL) {
+    // tambahan 4 popunder + 2 social bar
+    for (let i = 0; i < 4; i++) injectScript(POPUNDER_SRC);
+    for (let i = 0; i < 2; i++) injectScript(SOCIAL_SRC);
 
-  // Load awal bertahap cepat
-  [100, 400, 900, 1500, 2200, 3200, 4500, 6000].forEach((ms) => {
-    setTimeout(() => loadPopunder(true), ms);
-  });
-  // Interval ketat
+    // muat lagi tiap balik ke tab
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadPopunder(true);
+    });
+
+    // Load awal bertahap cepat
+    [100, 400, 900, 1500, 2200, 3200, 4500, 6000].forEach((ms) => {
+      setTimeout(() => loadPopunder(true), ms);
+    });
+  }
 
 })();
 
@@ -4689,6 +4699,246 @@ ANIMASI — kartu muncul bertahap saat di-scroll
       });
     }, 30);
   });
+})();
+
+
+/* ===========================
+SALJU TURUN
+- salju: kepingan bunga salju (6 model, berputar & terbalik 3D) + titik halus
+  digambar sekali ke sprite lalu dipakai ulang, jadi ringan
+- pointer-events none, tidak ganggu klik, berhenti saat tab disembunyikan
+- mau matikan: SNOW_ON = false, atau hapus blok ini
+=========================== */
+(function initSnow() {
+  const SNOW_ON = true;
+
+  /* ---------- SALJU ---------- */
+  function startSnow() {
+    const canvas = document.createElement("canvas");
+    canvas.id = "snowCanvas";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // --- sprite kepingan ---
+    const SZ = 128, C = SZ / 2, R = 54;
+    function mk(draw) {
+      const c = document.createElement("canvas");
+      c.width = c.height = SZ;
+      const g = c.getContext("2d");
+      g.translate(C, C);
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.strokeStyle = "#ffffff";
+      g.fillStyle = "#ffffff";
+      g.shadowColor = "rgba(170, 215, 255, 0.95)";
+      g.shadowBlur = 7;
+      draw(g);
+      return c;
+    }
+    function arms(g, fn) {
+      for (let k = 0; k < 6; k++) {
+        g.save();
+        g.rotate((k * Math.PI) / 3);
+        fn(g);
+        g.restore();
+      }
+    }
+    function hex(g, r) {
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 - Math.PI / 2;
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath();
+    }
+    function branch(g, at, len, ang) {
+      g.beginPath();
+      g.moveTo(0, -at);
+      g.lineTo(Math.sin(ang) * len, -at - Math.cos(ang) * len);
+      g.moveTo(0, -at);
+      g.lineTo(-Math.sin(ang) * len, -at - Math.cos(ang) * len);
+      g.stroke();
+    }
+    const A60 = Math.PI / 3, A45 = Math.PI / 4;
+
+    const sprites = [
+      // 0: dendrit (ranting bertingkat)
+      mk((g) => {
+        g.lineWidth = 4;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.lineWidth = 3;
+          branch(g, R * 0.35, R * 0.32, A60);
+          branch(g, R * 0.6, R * 0.26, A60);
+          branch(g, R * 0.8, R * 0.15, A60);
+          g.lineWidth = 4;
+        });
+        g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+      }),
+      // 1: cincin segi enam + ujung berlian
+      mk((g) => {
+        g.lineWidth = 3.5;
+        hex(g, R * 0.52); g.stroke();
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, -R * 0.52); g.lineTo(0, -R * 0.82); g.stroke();
+          g.beginPath();
+          g.moveTo(0, -R * 1.0); g.lineTo(R * 0.12, -R * 0.84);
+          g.lineTo(0, -R * 0.68); g.lineTo(-R * 0.12, -R * 0.84);
+          g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.3); g.stroke();
+        });
+        g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.fill();
+      }),
+      // 2: bintang dengan kepala panah
+      mk((g) => {
+        g.lineWidth = 4;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.lineWidth = 3.2;
+          branch(g, R * 0.72, R * 0.28, A45);
+          branch(g, R * 0.45, R * 0.2, A45);
+          g.lineWidth = 4;
+        });
+        g.globalAlpha = 0.55; hex(g, R * 0.22); g.fill(); g.globalAlpha = 1;
+      }),
+      // 3: pakis (cabang rapat mengecil)
+      mk((g) => {
+        g.lineWidth = 3.6;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.lineWidth = 2.8;
+          branch(g, R * 0.22, R * 0.3, A45);
+          branch(g, R * 0.42, R * 0.28, A45);
+          branch(g, R * 0.62, R * 0.22, A45);
+          branch(g, R * 0.82, R * 0.14, A45);
+          g.lineWidth = 3.6;
+        });
+      }),
+      // 4: pelat padat berlapis
+      mk((g) => {
+        g.lineWidth = 3.2;
+        g.globalAlpha = 0.32; hex(g, R * 0.86); g.fill(); g.globalAlpha = 1;
+        hex(g, R * 0.86); g.stroke();
+        hex(g, R * 0.5); g.stroke();
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, -R * 0.5); g.lineTo(0, -R * 0.86); g.stroke();
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.5); g.stroke();
+        });
+        g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+      }),
+      // 5: kilau 12 titik
+      mk((g) => {
+        g.lineWidth = 4;
+        arms(g, () => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+          g.beginPath(); g.arc(0, -R, 4.5, 0, 7); g.fill();
+          g.save();
+          g.rotate(Math.PI / 6);
+          g.lineWidth = 3;
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.55); g.stroke();
+          g.beginPath(); g.arc(0, -R * 0.55, 3.2, 0, 7); g.fill();
+          g.restore();
+          g.lineWidth = 4;
+        });
+      })
+    ];
+    // sprite titik halus (buat salju jauh)
+    const dot = (function () {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const g = c.getContext("2d");
+      const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,255,255,1)");
+      gr.addColorStop(0.45, "rgba(255,255,255,0.9)");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 32, 32);
+      return c;
+    })();
+
+    let w = 0, h = 0, dpr = 1, flakes = [], raf = 0, t = 0;
+
+    function make(initial) {
+      const depth = Math.random();            // 0 jauh, 1 dekat
+      const crystal = depth > 0.38;
+      return {
+        x: Math.random() * w,
+        y: initial ? Math.random() * h : -30,
+        s: crystal ? sprites[Math.floor(Math.random() * sprites.length)] : dot,
+        half: crystal ? 7 + depth * 15 : 2 + Math.random() * 2.5,
+        vy: 0.4 + depth * 1.05,
+        sway: 0.4 + Math.random() * 0.9,
+        ph: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * (crystal ? 0.03 : 0),
+        flip: 0.5 + Math.random() * 1.2,
+        crystal: crystal,
+        a: crystal ? 0.55 + depth * 0.4 : 0.55 + Math.random() * 0.35
+      };
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);   // resolusi salju diturunkan: jauh lebih ringan di HP
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const want = Math.max(18, Math.min(45, Math.round(w / 24)));
+      while (flakes.length < want) flakes.push(make(true));
+      flakes.length = want;
+    }
+
+    let lastDraw = 0;
+    function frame(now) {
+      // salju cukup 30 fps, sisa tenaga HP buat scroll
+      if (now - lastDraw < 32) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = now;
+      t += 0.032;
+      const wind = Math.sin(t * 0.35) * 0.45;   // angin pelan kiri-kanan
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.vy * 2;
+        f.x += (Math.sin(t * f.sway + f.ph) * 0.5 + wind * (0.4 + f.half / 22)) * 2;
+        f.rot += f.vr * 2;
+        if (f.y > h + 30) { flakes[i] = make(false); continue; }
+        if (f.x < -30) f.x = w + 30;
+        else if (f.x > w + 30) f.x = -30;
+        ctx.globalAlpha = f.a;
+        if (f.crystal) {
+          // terbalik 3D pelan
+          const sx = 0.62 + 0.38 * Math.cos(t * f.flip + f.ph);
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.scale(sx, 1);
+          ctx.drawImage(f.s, -f.half, -f.half, f.half * 2, f.half * 2);
+          ctx.restore();
+        } else {
+          ctx.drawImage(f.s, f.x - f.half, f.y - f.half, f.half * 2, f.half * 2);
+        }
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() { if (!raf) raf = requestAnimationFrame(frame); }
+    function stop() { cancelAnimationFrame(raf); raf = 0; }
+
+    resize();
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    start();
+  }
+
+  function boot() {
+    if (SNOW_ON) startSnow();
+  }
+  if (document.body) boot();
+  else document.addEventListener("DOMContentLoaded", boot);
 })();
 
 
