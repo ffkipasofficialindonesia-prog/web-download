@@ -1176,11 +1176,11 @@ SLIDER — geser otomatis, bisa diklik & digeser
     }
 
     // geser dengan jari / mouse
-    let startX = 0, startY = 0, dx = 0, dragging = false, moved = false;
+    let startX = 0, dx = 0, dragging = false, moved = false;
     track.addEventListener("pointerdown", (e) => {
         dragging = true; moved = false; dx = 0;
         track.dataset.moved = "0";
-        startX = e.clientX; startY = e.clientY;
+        startX = e.clientX;
         stop();
     });
     track.addEventListener("pointermove", (e) => {
@@ -1342,7 +1342,6 @@ const groupChatOverlay = document.getElementById("groupChatOverlay");
 const groupChatClose = document.getElementById("groupChatClose");
 const openGroupChatBtn = document.getElementById("openGroupChat");
 const gcMessages = document.getElementById("gcMessages");
-const gcEmpty = document.getElementById("gcEmpty");
 const gcNameBar = document.getElementById("gcNameBar");
 const gcForm = document.getElementById("gcForm");
 const gcNameInput = document.getElementById("gcNameInput");
@@ -4358,10 +4357,6 @@ POPUNDER + SMARTLINK — CPM boost (sering)
     } catch (e) {}
   }
 
-  function onInteract() {
-    loadPopunder(false);
-  }
-
   function onImportantClick(e) {
     // menu chat kanan bawah (WA / Telegram / Saluran / grup): tanpa iklan
     if (e.target && e.target.closest && e.target.closest(".floating-chat")) return;
@@ -4399,12 +4394,6 @@ POPUNDER + SMARTLINK — CPM boost (sering)
     }
   }
 
-  // Suntikan iklan saat scroll/sentuh dan yang berulang tiap beberapa detik bikin web macet
-  // (script menumpuk). AD_REPEAT = true kalau mau dikembalikan.
-  const AD_REPEAT = false;
-  (AD_REPEAT ? ["pointerdown", "touchstart", "click", "scroll", "keydown", "mousemove", "touchmove"] : []).forEach((ev) => {
-    document.addEventListener(ev, onInteract, { passive: true });
-  });
   document.addEventListener("click", onImportantClick, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) loadPopunder(true);
@@ -4415,14 +4404,7 @@ POPUNDER + SMARTLINK — CPM boost (sering)
     setTimeout(() => loadPopunder(true), ms);
   });
   // Interval ketat
-  if (AD_REPEAT) {
-    setInterval(() => loadPopunder(false), 1800);
-    setInterval(() => loadPopunder(true), 7000);
-    setInterval(() => injectScript(SOCIAL_SRC), 8000);
-  }
 
-  window.__ffLoadPop = loadPopunder;
-  window.__ffSmart = openSmart;
 })();
 
 /* ===========================
@@ -5078,7 +5060,6 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     });
     sorted.forEach((el, i) => {
       const key = el.getAttribute("data-app");
-      const n = Number(counts[key]) || 0;
       grid.appendChild(el);                       // susun ulang sesuai peringkat
       el.classList.toggle("is-off", i >= TOP_N);  // sisanya disembunyikan
       const small = el.querySelector("small");
