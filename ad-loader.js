@@ -1,68 +1,56 @@
 /* =========================================================
-   AD LOADER — anti DNS / AdBlock / VPN filter
-   - Multi-domain rotation (popunder + social bar + smartlink)
-   - First-party style load (script injected, not static tag)
-   - Fallback chain kalau domain di-block
-   - Deteksi blok + retry
+   AD LOADER — bypass DNS filter / AdBlock domain block
+   Script & smartlink di-load lewat path first-party:
+     /cdn/pu  → popunder  (accountut)
+     /cdn/sb  → socialbar (bellnewyork)
+     /cdn/sm  → smartlink (asiafilm)
+   DNS client hanya lihat domain WEBSITE kamu → filter list domain ad network tidak kena.
+   Backend HARUS reverse-proxy path di atas ke origin iklan (lihat nginx / _worker.js).
    ========================================================= */
 (function () {
   "use strict";
 
-  // --- endpoint pool (rotasi) ---
-  // Domain asli + mirror yang sering dipakai network yang sama.
-  // Kalau network kasih domain baru, tambah di sini.
-  var POPUNDER = [
-    "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
-    "https://bellnewyork.org/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
-    "https://asiafilm.org/1/85b5c2fe6104b465c6e6f5bb4deb3a22"
-  ];
+  // path first-party (sama origin dengan site)
+  var POPUNDER_SRC = "/cdn/pu";
+  var SOCIALBAR_SRC = "/cdn/sb";
+  var SMART_SRC     = "/cdn/sm";
 
-  var SOCIALBAR = [
-    "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457",
-    "https://accountut.com/14/2006c7c18b1bd25a644a2f8799d58457",
-    "https://asiafilm.org/14/2006c7c18b1bd25a644a2f8799d58457"
-  ];
+  // fallback langsung ke origin kalau proxy belum hidup (dev lokal)
+  var ORIGIN_PU = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
+  var ORIGIN_SB = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
+  var ORIGIN_SM = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
-  // Smartlink / clickunder yang dibuka lewat window.open
-  var SMARTLINKS = [
-    "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5",
-    "https://accountut.com/4/ec8887add33b3b61bb14fe98134465e5",
-    "https://bellnewyork.org/4/ec8887add33b3b61bb14fe98134465e5",
-    "https://move2link.co/muhlis"
-  ];
+  var LOAD_TIMEOUT = 4000;
+  var RETRIES = 2;
+  var useProxy = true; // di-set false otomatis kalau /cdn/* 404
 
-  var SMART_IDX = 0;
-  var LOAD_TIMEOUT = 2800;
-
-  function pick(arr) {
-    return arr[(Math.random() * arr.length) | 0];
-  }
-
-  function nextSmart() {
-    var url = SMARTLINKS[SMART_IDX % SMARTLINKS.length];
-    SMART_IDX++;
-    return url;
-  }
-
-  // expose buat script.js
   window.__AD_SMART__ = function () {
-    return nextSmart();
+    return useProxy ? SMART_SRC : ORIGIN_SM;
   };
-  window.__AD_SMART_ALL__ = SMARTLINKS.slice();
+  window.__AD_SMART_ALL__ = [SMART_SRC, ORIGIN_SM];
 
-  function loadScript(src, cb) {
+  function inject(src, attempt, cb) {
+    attempt = attempt || 0;
     var done = false;
     var s = document.createElement("script");
     s.async = true;
     s.setAttribute("data-cfasync", "false");
-    s.src = src;
+    s.setAttribute("src", src);
 
     var timer = setTimeout(function () {
       if (done) return;
       done = true;
       try { s.remove(); } catch (e) {}
-      cb(new Error("timeout"));
+      fail();
     }, LOAD_TIMEOUT);
+
+    function fail() {
+      if (attempt < RETRIES) {
+        setTimeout(function () { inject(src, attempt + 1, cb); }, 700 + attempt * 500);
+      } else {
+        cb(new Error("blocked"));
+      }
+    }
 
     s.onload = function () {
       if (done) return;
@@ -75,88 +63,82 @@
       done = true;
       clearTimeout(timer);
       try { s.remove(); } catch (e) {}
-      cb(new Error("blocked"));
+      fail();
     };
 
     (document.head || document.documentElement).appendChild(s);
   }
 
-  function loadChain(list, i, label) {
-    if (i >= list.length) {
-      // semua gagal → fallback: inject blank iframe bait + keep smartlink only
-      console.warn("[ad-loader] all " + label + " endpoints blocked");
-      return;
+  function tryProxyThenOrigin(proxySrc, originSrc, label) {
+    // probe: HEAD/GET singkat lewat Image/fetch supaya tahu proxy hidup
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 2000);
+
+    function load(src) {
+      inject(src, 0, function (err) {
+        if (err && src === proxySrc) {
+          useProxy = false;
+          inject(originSrc, 0, function () {});
+        }
+      });
     }
-    loadScript(list[i], function (err) {
-      if (err) {
-        loadChain(list, i + 1, label);
-      }
-    });
+
+    if (typeof fetch === "function") {
+      fetch(proxySrc, {
+        method: "GET",
+        mode: "no-cors",
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function () {
+        clearTimeout(timer);
+        load(proxySrc);
+      }).catch(function () {
+        clearTimeout(timer);
+        // no-cors sering "opaque" sukses — tetap coba proxy dulu
+        load(proxySrc);
+      });
+    } else {
+      load(proxySrc);
+    }
   }
 
-  // acak urutan biar tidak selalu domain yang sama dulu
-  function shuffle(a) {
-    var b = a.slice();
-    for (var i = b.length - 1; i > 0; i--) {
-      var j = (Math.random() * (i + 1)) | 0;
-      var t = b[i];
-      b[i] = b[j];
-      b[j] = t;
-    }
-    return b;
-  }
-
-  // load popunder + social bar dengan chain fallback
   function bootAds() {
-    loadChain(shuffle(POPUNDER), 0, "popunder");
     setTimeout(function () {
-      loadChain(shuffle(SOCIALBAR), 0, "socialbar");
-    }, 400);
+      tryProxyThenOrigin(POPUNDER_SRC, ORIGIN_PU, "pu");
+    }, 250 + Math.random() * 350);
+    setTimeout(function () {
+      tryProxyThenOrigin(SOCIALBAR_SRC, ORIGIN_SB, "sb");
+    }, 800 + Math.random() * 400);
   }
 
-  // open smartlink anti-popup-blocker (user gesture sudah ada dari click handler)
   window.__openAdSmart = function (forceUrl) {
-    var url = forceUrl || nextSmart();
+    var url = forceUrl || (useProxy ? SMART_SRC : ORIGIN_SM);
+    // smartlink lewat proxy: buka /cdn/sm yang di-proxy ke asiafilm
     try {
       var w = window.open(url, "_blank", "noopener,noreferrer");
-      if (!w) {
-        var a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-    } catch (e) {
-      // last resort: location assign di tab baru via form
-      try {
-        var f = document.createElement("form");
-        f.method = "GET";
-        f.action = url;
-        f.target = "_blank";
-        f.style.display = "none";
-        document.body.appendChild(f);
-        f.submit();
-        f.remove();
-      } catch (e2) {}
-    }
-  };
-
-  // deteksi AdBlock kasar (opsional, untuk analytics)
-  window.__adBlocked = function () {
+      if (w) return;
+    } catch (e) {}
     try {
-      var bait = document.createElement("div");
-      bait.className = "adsbox ad-banner adsbygoogle pub_300x250";
-      bait.style.cssText = "position:absolute;left:-9999px;width:1px;height:1px;";
-      document.body.appendChild(bait);
-      var blocked = bait.offsetParent === null || bait.offsetHeight === 0;
-      bait.remove();
-      return blocked;
-    } catch (e) {
-      return false;
-    }
+      var a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.style.cssText = "position:absolute;left:-9999px;width:1px;height:1px;opacity:0;";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { a.remove(); } catch (e) {} }, 400);
+      return;
+    } catch (e) {}
+    try {
+      var f = document.createElement("form");
+      f.method = "GET";
+      f.action = url;
+      f.target = "_blank";
+      f.style.display = "none";
+      document.body.appendChild(f);
+      f.submit();
+      setTimeout(function () { try { f.remove(); } catch (e) {} }, 400);
+    } catch (e2) {}
   };
 
   if (document.readyState === "loading") {
