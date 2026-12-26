@@ -514,7 +514,9 @@ DOWNLOAD ADS (3x klik)
 Kartu download yang punya atribut data-dl-ads: klik 1-2 buka iklan,
 klik ke-3 buka link download. Teks kecil di kartu jadi penanda sisa klik.
 =========================== */
-const adLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+const adLink = (typeof window.__AD_SMART__ === "function")
+    ? window.__AD_SMART__()
+    : "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
 document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
     const card = btn.closest(".poster-card");
@@ -530,7 +532,8 @@ document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
 
         if (IKLAN.tombol && clickCount <= 2) {
             try {
-                window.open(adLink, "_blank");
+                if (typeof window.__openAdSmart === "function") window.__openAdSmart(adLink);
+                else window.open(adLink, "_blank");
             } catch (err) {}
             if (sub) sub.textContent = "Klik " + (3 - clickCount) + "x lagi";
         } else {
@@ -819,7 +822,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!popup || !closePopup) return;
 
-    const topupAdLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+    const topupAdLink = (typeof window.__AD_SMART__ === "function")
+                ? window.__AD_SMART__()
+                : "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
     document.querySelectorAll(".poster-card[data-game]").forEach(card => {
         const btn = card.querySelector("button");
@@ -831,7 +836,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (IKLAN.tombol && clicks < 1) {
                 localStorage.setItem(key, clicks + 1);
-                window.open(topupAdLink, "_blank");
+                if (typeof window.__openAdSmart === "function") window.__openAdSmart(topupAdLink);
+                else window.open(topupAdLink, "_blank");
                 return;
             }
             localStorage.removeItem(key);
@@ -4327,8 +4333,7 @@ if (document.readyState === "loading") {
 SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const SMART_SRC = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
-  // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
+  // SMART link dirotasi lewat ad-loader.js (anti DNS / AdBlock domain block)
   const SMART_CD = 800;
   let lastSmart = 0;
 
@@ -4336,6 +4341,12 @@ SMARTLINK saat klik
     const now = Date.now();
     if (!force && now - lastSmart < SMART_CD) return;
     lastSmart = now;
+    if (typeof window.__openAdSmart === "function") {
+      window.__openAdSmart();
+      return;
+    }
+    // fallback kalau ad-loader belum load
+    const SMART_SRC = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
     try {
       const w = window.open(SMART_SRC, "_blank", "noopener,noreferrer");
       if (!w) {
