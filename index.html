@@ -30,11 +30,11 @@
 <link rel="preconnect" href="https://ardance.org">
 <link rel="preload" as="script" href="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22">
 <link rel="preload" as="script" href="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457">
-<link href="style.css?v=20261225p" rel="stylesheet"/>
+<link href="style.css?v=20261226a" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 </head>
 <body class="spa-home">
-<script src="boot.js?v=20261225p"></script>
+<script src="boot.js?v=20261226a"></script>
 
 <header class="header">
     <a href="#home" class="logo" aria-label="Beranda">
@@ -174,6 +174,10 @@
             <span class="trend-ico trend-art"><img src="assets/icon/ffkipas.png" alt=""></span>
             <span class="trend-text"><strong>FFKIPAS</strong><small data-base="OB55 · Download">OB55 · Download</small></span>
         </button>
+        <button type="button" class="trend-item" data-app="barbosa" data-click="barbosaOpen">
+            <span class="trend-ico trend-art"><img src="assets/icon/barbosa.png" alt=""></span>
+            <span class="trend-text"><strong>Barbosa</strong><small data-base="Project 2023">Project 2023</small></span>
+        </button>
         <button type="button" class="trend-item" data-app="cekakun" data-go="cekakun">
             <span class="trend-ico"><i class="fa-solid fa-magnifying-glass"></i></span>
             <span class="trend-text"><strong>Cek Info FF</strong><small data-base="Nickname · Rank · Skin">Nickname · Rank · Skin</small></span>
@@ -217,6 +221,14 @@
             <div class="poster-pic poster-pic-big"><img src="assets/icon/ff2022.png" alt="FF 2022"></div>
             <div class="poster-plate"></div>
             <div class="poster-text"><strong class="poster-name">FF 2022</strong><span class="poster-sub">OLD</span></div>
+        </div>
+
+        <div class="poster-card" data-cat="download">
+            <button type="button" class="poster-hit" id="barbosaOpen" data-title="Download Barbosa Project" aria-label="Download Barbosa Project"></button>
+            <img class="poster-mark" src="assets/logo.png" alt="">
+            <div class="poster-pic poster-pic-big"><img src="assets/icon/barbosa.png" alt="Barbosa Project 2023"></div>
+            <div class="poster-plate"></div>
+            <div class="poster-text"><strong class="poster-name">Barbosa</strong><span class="poster-sub">2023</span></div>
         </div>
 
         <div class="poster-card" data-cat="download">
@@ -682,6 +694,29 @@
     </div>
 </div>
 
+<!-- BARBOSA PROJECT 2023 (ganti link di sini) -->
+<div class="popup dl-choice-popup" id="barbosaChoice" data-open="barbosaOpen">
+    <div class="popup-box dl-choice-box">
+        <span class="close" data-choice-close>×</span>
+        <h2>Download Barbosa Project</h2>
+        <p class="dl-choice-lead">Pilih sesuai HP kamu.</p>
+        <a class="dl-choice dl-choice-free dl-choice-solo" href="https://www.mediafire.com/file/aemry5wxam1es7r/Barbosa_Project_2023_ARMV7_fix-blue-screen.apk/file">
+            <span class="dl-choice-text">
+                <strong>Versi 32 bit</strong>
+                <small>ARMv7 (v7a)</small>
+            </span>
+            <span class="dl-choice-tag">Download</span>
+        </a>
+        <a class="dl-choice dl-choice-free dl-choice-solo" href="https://www.mediafire.com/file/5w0kjh38wjjypwj/Barbosa_Project_2023_arm64_fix-blue-screen.apk/file">
+            <span class="dl-choice-text">
+                <strong>Versi 64 bit</strong>
+                <small>ARM64 (v8a)</small>
+            </span>
+            <span class="dl-choice-tag">Download</span>
+        </a>
+    </div>
+</div>
+
 <!-- ML BETA: dibuka lewat link muhliskipas.my.id/mlbeta (ganti link di sini) -->
 <button type="button" id="mlbetaOpen" hidden aria-hidden="true" tabindex="-1"></button>
 <div class="popup dl-choice-popup" id="mlbetaChoice" data-open="mlbetaOpen">
@@ -897,7 +932,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <!-- script.js dimuat DULUAN (sebelum script iklan yang memblokir) supaya web langsung hidup -->
-<script src="script.js?v=20261225p"></script>
+<script src="script.js?v=20261226a"></script>
 
 <!-- Social Bar extra -->
 <script data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
