@@ -4956,6 +4956,11 @@ body.spa-cekakun .side-link[href="#cekakun"] i {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes slideUp {
+  from { transform: translateY(22px); }
+  to   { transform: translateY(0); }
+}
+
 @keyframes floaty {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-4px); }
@@ -4984,12 +4989,10 @@ body.spa-cekakun .side-link[href="#cekakun"] i {
 
 /* ---------- Muncul saat di-scroll (kelas diberi script.js) ---------- */
 
-.reveal:not(.in) {
-  opacity: 0;
-}
-
+/* Kartu TIDAK PERNAH disembunyikan: animasinya cuma geser, jadi kalau HP lagi
+   berat pun isi halaman tetap kelihatan (bukan kosong). */
 .reveal.in {
-  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards;
+  animation: slideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards;
 }
 
 /* ---------- Slider: geser + kilau saat slide aktif ---------- */
@@ -5369,8 +5372,8 @@ body::after {
 }
 
 @keyframes fallIn {
-  from { opacity: 0; transform: translateY(-24px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(-24px); }
+  to   { transform: translateY(0); }
 }
 
 /* header geser hilang saat scroll ke bawah, muncul lagi saat scroll ke atas */
