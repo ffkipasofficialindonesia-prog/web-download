@@ -23,18 +23,11 @@
 <link rel="preload" href="assets/fonts/GFF-Latin-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/GFF-Latin-Medium.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/GFF-Latin-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<!-- Iklan: sambungan & unduhan script dimulai dari detik pertama (jalan paralel dengan halaman),
-     jadi iklan muncul secepat mungkin. Eksekusinya tetap di posisi script iklan di bawah. -->
-<link rel="preconnect" href="https://accountut.com">
-<link rel="preconnect" href="https://bellnewyork.org">
-<link rel="preconnect" href="https://ardance.org">
-<link rel="preload" as="script" href="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22">
-<link rel="preload" as="script" href="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457">
-<link href="style.css?v=20261226g" rel="stylesheet"/>
+<link href="style.css?v=20261227d" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" media="print" onload="this.media='all'">
 </head>
 <body class="spa-home">
-<script src="boot.js?v=20261226g"></script>
+<script src="boot.js?v=20261227a"></script>
 
 <header class="header">
     <a href="#home" class="logo" aria-label="Beranda">
@@ -795,11 +788,11 @@
             <li data-howto-for="ffold"><strong>Pilih file</strong> — FF Old 2020 atau FF 2022.</li>
             <li data-howto-for="ffkipas"><strong>Pilih file</strong> — FFKIPAS.</li>
             <li><strong>Klik Download</strong> — ikuti link yang muncul.</li>
-            <li data-howto-for="ffold"><strong>Selesaikan iklan</strong> — klik 3x sampai file terbuka (support admin).</li>
-            <li data-howto-for="ffkipas"><strong>Selesaikan iklan</strong> — klik 3x sampai file terbuka (support admin).</li>
+            <li data-iklan data-howto-for="ffold"><strong>Selesaikan iklan</strong> — klik 3x sampai file terbuka (support admin).</li>
+            <li data-iklan data-howto-for="ffkipas"><strong>Selesaikan iklan</strong> — klik 3x sampai file terbuka (support admin).</li>
             <li><strong>Install / pasang</strong> — pasang file yang sudah terunduh di HP.</li>
         </ol>
-        <p class="vip-howto-note" data-howto-for="ffold">
+        <p class="vip-howto-note" data-iklan data-howto-for="ffold">
             <strong>Tanpa iklan:</strong> ada pilihan berbayar Rp1.000, langsung ke link download tanpa klik iklan.
         </p>
         <p class="vip-howto-note">
@@ -930,27 +923,8 @@
 </div>
 
 
-<!-- Firebase (Group Chat) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-<!-- script.js dimuat DULUAN (sebelum script iklan yang memblokir) supaya web langsung hidup -->
-<script src="script.js?v=20261226g"></script>
-
-<!-- Social Bar extra -->
-<script async data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
-<!-- Popunder (load 5x + frequent JS reinject) -->
-<script async data-cfasync="false" src="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"></script>
-<script async data-cfasync="false" src="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"></script>
-<script async data-cfasync="false" src="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"></script>
-<script async data-cfasync="false" src="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"></script>
-<script async data-cfasync="false" src="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"></script>
-
-<!-- Social Bar -->
-<script async data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
-<!-- Social Bar -->
-<script async data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
-
+<!-- script.js (Firebase dimuat dari dalam script.js, supaya kalau server Google lambat web tetap jalan) -->
+<script src="script.js?v=20261227f"></script>
 
 </body>
 </html>
