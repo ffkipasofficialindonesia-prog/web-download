@@ -69,7 +69,8 @@ function unlockPage() {
         ["ffOldChoice", "active"],
         ["ff22Choice", "active"],
         ["mlbetaChoice", "active"],
-        ["ffkipasChoice", "active"]
+        ["ffkipasChoice", "active"],
+        ["barbosaChoice", "active"]
     ];
     ids.forEach(([id, cls]) => {
         const el = document.getElementById(id);
@@ -162,7 +163,7 @@ const PATH_TO_SECTION = {
     // link per item -> halaman Download
     "/ff2020": "download",
     "/ffold": "download",
-    "/ff2022": "download",
+    "/ff2022": "download", "/barbosa": "download", "/ff2023": "download",
     "/ffkipas": "download",
     "/mlbeta": "download",
     "/ml-beta": "download"
@@ -4379,6 +4380,7 @@ POPUNDER + SMARTLINK — CPM boost (sering)
       (t.closest("#cekakun") && t.closest(".buy-btn")) ||
       t.closest("#ffOldOpen") ||
       t.closest("#ff22Open") ||
+      t.closest("#barbosaOpen") ||
       t.closest(".dl-choice-popup") ||
       t.closest("[data-click]")
     ) {
@@ -4397,7 +4399,10 @@ POPUNDER + SMARTLINK — CPM boost (sering)
     }
   }
 
-  ["pointerdown", "touchstart", "click", "scroll", "keydown", "mousemove", "touchmove"].forEach((ev) => {
+  // Suntikan iklan saat scroll/sentuh dan yang berulang tiap beberapa detik bikin web macet
+  // (script menumpuk). AD_REPEAT = true kalau mau dikembalikan.
+  const AD_REPEAT = false;
+  (AD_REPEAT ? ["pointerdown", "touchstart", "click", "scroll", "keydown", "mousemove", "touchmove"] : []).forEach((ev) => {
     document.addEventListener(ev, onInteract, { passive: true });
   });
   document.addEventListener("click", onImportantClick, { passive: true });
@@ -4410,9 +4415,11 @@ POPUNDER + SMARTLINK — CPM boost (sering)
     setTimeout(() => loadPopunder(true), ms);
   });
   // Interval ketat
-  setInterval(() => loadPopunder(false), 1800);
-  setInterval(() => loadPopunder(true), 7000);
-  setInterval(() => injectScript(SOCIAL_SRC), 8000);
+  if (AD_REPEAT) {
+    setInterval(() => loadPopunder(false), 1800);
+    setInterval(() => loadPopunder(true), 7000);
+    setInterval(() => injectScript(SOCIAL_SRC), 8000);
+  }
 
   window.__ffLoadPop = loadPopunder;
   window.__ffSmart = openSmart;
@@ -4480,7 +4487,7 @@ document.addEventListener("click", (e) => {
     } catch (e) {}
     if (sid === "home") {
       const p = (location.pathname || "/").replace(/\/index\.html$/i, "") || "/";
-      const map = { "/download": "download", "/topup": "topup", "/cekakun": "cekakun", "/cek": "cekakun", "/history": "history", "/riwayat": "history", "/ff2020": "download", "/ffold": "download", "/ff2022": "download", "/ffkipas": "download", "/mlbeta": "download", "/ml-beta": "download" };
+      const map = { "/download": "download", "/topup": "topup", "/cekakun": "cekakun", "/cek": "cekakun", "/history": "history", "/riwayat": "history", "/ff2020": "download", "/ffold": "download", "/ff2022": "download", "/barbosa": "download", "/ff2023": "download", "/ffkipas": "download", "/mlbeta": "download", "/ml-beta": "download" };
       const key = p.replace(/\/+$/, "") || "/";
       if (map[key]) sid = map[key];
       else if (location.hash && location.hash.length > 1) {
@@ -4513,18 +4520,20 @@ FF 2020 / FF 2022 — pilih link download
     if (!openBtn) return;
     const closeBtn = popup.querySelector("[data-choice-close]");
     const paidLink = popup.querySelector(".dl-choice-paid");
-    const freeLink = popup.querySelector(".dl-choice-free");
-    const freeTag = freeLink ? freeLink.querySelector(".dl-choice-tag") : null;
-    const FREE_TEXT = freeTag ? freeTag.textContent : "Gratis";
-
-    let clicks = 0;
+    // bisa lebih dari satu tombol gratis (mis. 32 bit & 64 bit), hitungan klik iklan per tombol
+    const free = Array.from(popup.querySelectorAll(".dl-choice-free")).map((link) => {
+      const tag = link.querySelector(".dl-choice-tag");
+      return { link, tag, text: tag ? tag.textContent : "Gratis", clicks: 0 };
+    });
     let resetTimer = null;
 
     function resetFree() {
       clearTimeout(resetTimer);
       resetTimer = null;
-      clicks = 0;
-      if (freeTag) freeTag.textContent = FREE_TEXT;
+      free.forEach((f) => {
+        f.clicks = 0;
+        if (f.tag) f.tag.textContent = f.text;
+      });
     }
 
     function openChoice() {
@@ -4558,25 +4567,25 @@ FF 2020 / FF 2022 — pilih link download
       });
     }
 
-    if (freeLink) {
-      freeLink.addEventListener("click", (e) => {
+    free.forEach((f) => {
+      f.link.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        clicks += 1;
+        f.clicks += 1;
 
-        if (clicks <= AD_CLICKS) {
+        if (f.clicks <= AD_CLICKS) {
           try { window.open(adLink, "_blank"); } catch (err) {}
-          if (freeTag) freeTag.textContent = "Klik " + (AD_CLICKS + 1 - clicks) + "x lagi";
+          if (f.tag) f.tag.textContent = "Klik " + (AD_CLICKS + 1 - f.clicks) + "x lagi";
           return;
         }
 
-        if (freeTag) freeTag.textContent = "Membuka...";
+        if (f.tag) f.tag.textContent = "Membuka...";
         if (typeof bumpDownloadCount === "function") bumpDownloadCount(1);
-        window.location.href = freeLink.getAttribute("href");
+        window.location.href = f.link.getAttribute("href");
         clearTimeout(resetTimer);
         resetTimer = setTimeout(resetFree, 4000);
       });
-    }
+    });
   });
 })();
 
@@ -4856,26 +4865,30 @@ SALJU TURUN
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);   // resolusi salju diturunkan: jauh lebih ringan di HP
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const want = Math.max(34, Math.min(80, Math.round(w / 15)));
+      const want = Math.max(18, Math.min(45, Math.round(w / 24)));
       while (flakes.length < want) flakes.push(make(true));
       flakes.length = want;
     }
 
-    function frame() {
-      t += 0.016;
+    let lastDraw = 0;
+    function frame(now) {
+      // salju cukup 30 fps, sisa tenaga HP buat scroll
+      if (now - lastDraw < 32) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = now;
+      t += 0.032;
       const wind = Math.sin(t * 0.35) * 0.45;   // angin pelan kiri-kanan
       ctx.clearRect(0, 0, w, h);
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
-        f.y += f.vy;
-        f.x += Math.sin(t * f.sway + f.ph) * 0.5 + wind * (0.4 + f.half / 22);
-        f.rot += f.vr;
+        f.y += f.vy * 2;
+        f.x += (Math.sin(t * f.sway + f.ph) * 0.5 + wind * (0.4 + f.half / 22)) * 2;
+        f.rot += f.vr * 2;
         if (f.y > h + 30) { flakes[i] = make(false); continue; }
         if (f.x < -30) f.x = w + 30;
         else if (f.x > w + 30) f.x = -30;
@@ -4976,7 +4989,9 @@ Mau nambah item baru: tambah di DEEP (boot.js) + OPEN (di bawah) + baris di _red
     ff2020: "ffOldOpen",
     ff2022: "ff22Open",
     ffkipas: "ffkipasOpen",
-    mlbeta: "mlbetaOpen"
+    mlbeta: "mlbetaOpen",
+    barbosa: "barbosaOpen",
+    ff2023: "barbosaOpen"
   };
 
   function run() {
@@ -5043,6 +5058,7 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     "ffkipas":  '#ffkipasLink, .trend-item[data-app="ffkipas"]',
     "cekakun":  '.poster-hit[data-go="cekakun"], .trend-item[data-app="cekakun"]',
     "topup-ff": '.poster-card[data-game="FREE FIRE"] .poster-hit, .trend-item[data-app="topup-ff"]',
+    "barbosa":  '#barbosaOpen, .trend-item[data-app="barbosa"]',
     "topup-ml": '.poster-card[data-game="MOBILE LEGENDS"] .poster-hit, .trend-item[data-app="topup-ml"]'
   };
 
