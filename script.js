@@ -4860,26 +4860,30 @@ SALJU TURUN
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);   // resolusi salju diturunkan: jauh lebih ringan di HP
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const want = Math.max(34, Math.min(80, Math.round(w / 15)));
+      const want = Math.max(18, Math.min(45, Math.round(w / 24)));
       while (flakes.length < want) flakes.push(make(true));
       flakes.length = want;
     }
 
-    function frame() {
-      t += 0.016;
+    let lastDraw = 0;
+    function frame(now) {
+      // salju cukup 30 fps, sisa tenaga HP buat scroll
+      if (now - lastDraw < 32) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = now;
+      t += 0.032;
       const wind = Math.sin(t * 0.35) * 0.45;   // angin pelan kiri-kanan
       ctx.clearRect(0, 0, w, h);
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
-        f.y += f.vy;
-        f.x += Math.sin(t * f.sway + f.ph) * 0.5 + wind * (0.4 + f.half / 22);
-        f.rot += f.vr;
+        f.y += f.vy * 2;
+        f.x += (Math.sin(t * f.sway + f.ph) * 0.5 + wind * (0.4 + f.half / 22)) * 2;
+        f.rot += f.vr * 2;
         if (f.y > h + 30) { flakes[i] = make(false); continue; }
         if (f.x < -30) f.x = w + 30;
         else if (f.x > w + 30) f.x = -30;
