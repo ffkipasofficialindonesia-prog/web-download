@@ -61,10 +61,12 @@
 
   var S = { dl: null, on: null };
   function fmt(n) { return Number(n).toLocaleString("id-ID"); }
+  // tulis HANYA kalau angkanya beda: menulis ulang memicu MutationObserver lagi -> loop tanpa henti (web macet)
+  function set(el, t) { if (el.textContent !== t) el.textContent = t; }
   function paint() {
     var a = document.getElementById("counter"), b = document.getElementById("onlineCounter");
-    if (a && S.dl != null) { a.textContent = fmt(S.dl); d.classList.remove("stat-wait-dl"); }
-    if (b && S.on != null) { b.textContent = fmt(S.on); d.classList.remove("stat-wait-on"); }
+    if (a && S.dl != null) { set(a, fmt(S.dl)); d.classList.remove("stat-wait-dl"); }
+    if (b && S.on != null) { set(b, fmt(S.on)); d.classList.remove("stat-wait-on"); }
     return !!(a && b && S.dl != null && S.on != null);
   }
   var mo = null;

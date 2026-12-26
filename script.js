@@ -8,9 +8,9 @@ SAKLAR IKLAN — false = mati, true = nyala
 Nyalakan SATU per satu, upload, tes refresh, baru lanjut yang berikutnya.
 =========================== */
 const IKLAN = {
-    bukaWeb: false,   // popunder + social bar saat web dibuka
-    klik: false,      // popunder + smartlink saat tombol/kartu diklik
-    tombol: false     // harus klik iklan dulu sebelum download / top up
+    bukaWeb: true,   // popunder + social bar saat web dibuka
+    klik: true,      // popunder + smartlink saat tombol/kartu diklik
+    tombol: true     // harus klik iklan dulu sebelum download / top up
 };
 if (!IKLAN.tombol) document.querySelectorAll("[data-iklan]").forEach((el) => el.remove());
 
