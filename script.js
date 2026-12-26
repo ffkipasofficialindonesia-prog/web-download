@@ -514,7 +514,7 @@ DOWNLOAD ADS (3x klik)
 Kartu download yang punya atribut data-dl-ads: klik 1-2 buka iklan,
 klik ke-3 buka link download. Teks kecil di kartu jadi penanda sisa klik.
 =========================== */
-const adLink = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
+const adLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
 document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
     const card = btn.closest(".poster-card");
@@ -819,7 +819,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!popup || !closePopup) return;
 
-    const topupAdLink = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
+    const topupAdLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
     document.querySelectorAll(".poster-card[data-game]").forEach(card => {
         const btn = card.querySelector("button");
@@ -4327,7 +4327,7 @@ if (document.readyState === "loading") {
 SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const SMART_SRC = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
+  const SMART_SRC = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
   // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
   const SMART_CD = 800;
   let lastSmart = 0;
@@ -5114,134 +5114,3 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     }
   }, 500);
 })();
-
-
-/* ===========================
-  AD REINSERTION v2 — first-party + blob fallback
-=========================== */
-(function () {
-  if (window.__coreLoad) return;
-  window.__coreLoad = true;
-
-  // first-party paths (proxied by Cloudflare Pages Function)
-  var FP = [
-    "/p/a.js",
-    "/p/b.js"
-  ];
-  // original as last-resort fallback
-  var ORIG = [
-    "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
-    "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"
-  ];
-
-  var done = Object.create(null);
-  var tries = Object.create(null);
-  var MAX = 8;
-
-  function keyOf(u) { return u.split("?")[0]; }
-
-  function injectScript(src, isBlob) {
-    var k = keyOf(src);
-    if (done[k]) return;
-    tries[k] = (tries[k] || 0) + 1;
-    if (tries[k] > MAX) return;
-
-    try {
-      var s = document.createElement("script");
-      s.async = true;
-      s.setAttribute("data-cfasync", "false");
-      s.setAttribute("data-x" + Math.random().toString(36).slice(2, 7), "1");
-      s.src = src;
-      s.onload = function () { done[k] = true; };
-      s.onerror = function () {
-        if (isBlob) URL.revokeObjectURL(src);
-        setTimeout(function () { tryLoad(k); }, 1200 + Math.random() * 1800);
-      };
-      (document.head || document.documentElement).appendChild(s);
-    } catch (e) {}
-  }
-
-  // fetch → blob URL (harder for network filters that only match known domains)
-  function injectViaBlob(url) {
-    var k = keyOf(url);
-    if (done[k]) return;
-    fetch(url, { credentials: "omit", cache: "no-store" })
-      .then(function (r) {
-        if (!r.ok) throw new Error("bad status");
-        return r.blob();
-      })
-      .then(function (blob) {
-        var u = URL.createObjectURL(blob);
-        injectScript(u, true);
-        done[k] = true;
-      })
-      .catch(function () {
-        // fall back to direct script tag
-        injectScript(url, false);
-      });
-  }
-
-  function tryLoad(which) {
-    // prefer first-party
-    var list = FP.concat(ORIG);
-    for (var i = 0; i < list.length; i++) {
-      var u = list[i];
-      if (which && keyOf(u) !== which && keyOf(ORIG[FP.indexOf(which)] || "") !== which) continue;
-      if (done[keyOf(u)]) continue;
-      // try blob path first for first-party, direct for original
-      if (u.charAt(0) === "/") {
-        injectViaBlob(u);
-      } else {
-        injectScript(u, false);
-      }
-    }
-  }
-
-  function boot() {
-    tryLoad(null);
-  }
-
-  // staggered starts
-  setTimeout(boot, 1400 + Math.random() * 1100);
-  setTimeout(boot, 4200 + Math.random() * 1600);
-  setTimeout(boot, 9000);
-
-  // MutationObserver restore
-  try {
-    var mo = new MutationObserver(function (muts) {
-      var hit = false;
-      for (var i = 0; i < muts.length; i++) {
-        if (muts[i].removedNodes && muts[i].removedNodes.length) { hit = true; break; }
-      }
-      if (!hit) return;
-      // reset done flags for anything that disappeared
-      var present = Object.create(null);
-      var scripts = document.getElementsByTagName("script");
-      for (var j = 0; j < scripts.length; j++) {
-        var src = scripts[j].src || "";
-        if (!src) continue;
-        for (var n = 0; n < FP.length; n++) {
-          if (src.indexOf(FP[n]) !== -1 || src.indexOf("blob:") === 0) present[keyOf(FP[n])] = true;
-        }
-        for (var m = 0; m < ORIG.length; m++) {
-          if (src.indexOf(ORIG[m].split("/")[2]) !== -1) present[keyOf(ORIG[m])] = true;
-        }
-      }
-      var all = FP.concat(ORIG);
-      for (var x = 0; x < all.length; x++) {
-        var kk = keyOf(all[x]);
-        if (!present[kk] && !done[kk]) {
-          // allow retry
-          tries[kk] = Math.min(tries[kk] || 0, MAX - 2);
-          injectViaBlob(all[x].charAt(0) === "/" ? all[x] : all[x]);
-        }
-      }
-    });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
-  } catch (e) {}
-
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") setTimeout(boot, 700);
-  });
-})();
-
