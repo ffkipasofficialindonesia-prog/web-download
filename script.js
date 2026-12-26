@@ -1235,6 +1235,15 @@ SLIDER — geser otomatis, bisa diklik & digeser
         });
     }
 
+    // slide FF 2023: buka pilihan 32 bit / 64 bit
+    const ff23Slide = document.getElementById("slideFf23");
+    if (ff23Slide) {
+        ff23Slide.addEventListener("click", () => {
+            const btn = document.getElementById("barbosaOpen");
+            if (btn) btn.click();
+        });
+    }
+
     // slide 4: buka pilihan download FF 2022
     const ff22Slide = document.getElementById("slideFf22");
     if (ff22Slide) {
@@ -5042,7 +5051,7 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     "ffkipas":  '#ffkipasLink, .trend-item[data-app="ffkipas"]',
     "cekakun":  '.poster-hit[data-go="cekakun"], .trend-item[data-app="cekakun"]',
     "topup-ff": '.poster-card[data-game="FREE FIRE"] .poster-hit, .trend-item[data-app="topup-ff"]',
-    "barbosa":  '#barbosaOpen, .trend-item[data-app="barbosa"]',
+    "barbosa":  '#barbosaOpen, #slideFf23, .trend-item[data-app="barbosa"]',
     "topup-ml": '.poster-card[data-game="MOBILE LEGENDS"] .poster-hit, .trend-item[data-app="topup-ml"]'
   };
 
