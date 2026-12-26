@@ -8,8 +8,7 @@ SAKLAR IKLAN — false = mati, true = nyala
 Nyalakan SATU per satu, upload, tes refresh, baru lanjut yang berikutnya.
 =========================== */
 const IKLAN = {
-    bukaWeb: true,   // popunder + social bar saat web dibuka
-    klik: true,      // popunder + smartlink saat tombol/kartu diklik
+    klik: true,      // smartlink saat tombol/kartu diklik
     tombol: true     // harus klik iklan dulu sebelum download / top up
 };
 if (!IKLAN.tombol) document.querySelectorAll("[data-iklan]").forEach((el) => el.remove());
@@ -4325,38 +4324,13 @@ if (document.readyState === "loading") {
 // Item catalog dimuat setelah hasil UID tampil agar klik Cek UID tidak tertahan.
 
 /* ===========================
-POPUNDER + SMARTLINK — CPM boost (sering)
+SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const POPUNDER_SRC = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
-  // SAKLAR IKLAN: false = 1 Popunder + 1 Social Bar saat web dibuka (lebih ringan)
-  //               true  = iklan dobel seperti sebelumnya
-  const IKLAN_DOBEL = false;
-  const SOCIAL_SRC = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
   const SMART_SRC = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
-  // Cooldown ketat = popunder lebih sering
-  const COOLDOWN_MS = 600;
+  // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
   const SMART_CD = 800;
-  let lastLoad = 0;
   let lastSmart = 0;
-
-  function injectScript(src) {
-    try {
-      const s = document.createElement("script");
-      s.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
-      s.async = true;
-      s.setAttribute("data-cfasync", "false");
-      s.referrerPolicy = "no-referrer-when-downgrade";
-      (document.head || document.documentElement).appendChild(s);
-    } catch (e) {}
-  }
-
-  function loadPopunder(force) {
-    const now = Date.now();
-    if (!force && now - lastLoad < COOLDOWN_MS) return;
-    lastLoad = now;
-    injectScript(POPUNDER_SRC);
-  }
 
   function openSmart(force) {
     const now = Date.now();
@@ -4409,41 +4383,11 @@ POPUNDER + SMARTLINK — CPM boost (sering)
       t.closest(".open-download-howto") ||
       t.closest("a[href]")
     ) {
-      loadPopunder(true);
       openSmart(true);
     }
   }
 
   if (IKLAN.klik) document.addEventListener("click", onImportantClick, { passive: true });
-  // iklan saat web dibuka: dimuat SETELAH halaman tampil
-  if (IKLAN.bukaWeb) {
-    let done = false;
-    const muat = () => {
-      if (done) return;
-      done = true;
-      injectScript(POPUNDER_SRC);
-      injectScript(SOCIAL_SRC);
-    };
-    window.addEventListener("load", () => setTimeout(muat, 2000));
-    setTimeout(muat, 8000); // cadangan kalau ada file yang macet
-  }
-  // Hanya jalan kalau IKLAN_DOBEL = true
-  if (IKLAN.bukaWeb && IKLAN_DOBEL) {
-    // tambahan 4 popunder + 2 social bar
-    for (let i = 0; i < 4; i++) injectScript(POPUNDER_SRC);
-    for (let i = 0; i < 2; i++) injectScript(SOCIAL_SRC);
-
-    // muat lagi tiap balik ke tab
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) loadPopunder(true);
-    });
-
-    // Load awal bertahap cepat
-    [100, 400, 900, 1500, 2200, 3200, 4500, 6000].forEach((ms) => {
-      setTimeout(() => loadPopunder(true), ms);
-    });
-  }
-
 })();
 
 /* ===========================
