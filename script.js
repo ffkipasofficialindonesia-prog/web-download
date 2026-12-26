@@ -4513,9 +4513,11 @@ FF 2020 / FF 2022 — pilih link download
 (function initFfOldChoice() {
   // tiap popup (.dl-choice-popup) punya link sendiri di index.html;
   // data-open = id tombol yang membuka popup itu
-  const AD_CLICKS = 1;
+  // FF 2020 / 2022 / 2023: 2x iklan dulu, popup lain 1x
+  const AD_CLICKS_BY_POPUP = { ffOldChoice: 2, ff22Choice: 2, barbosaChoice: 2 };
 
   document.querySelectorAll(".dl-choice-popup").forEach((popup) => {
+    const AD_CLICKS = AD_CLICKS_BY_POPUP[popup.id] || 1;
     const openBtn = document.getElementById(popup.getAttribute("data-open"));
     if (!openBtn) return;
     const closeBtn = popup.querySelector("[data-choice-close]");
