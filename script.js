@@ -5115,101 +5115,133 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
   }, 500);
 })();
 
+
 /* ===========================
-  AD REINSERTION (survives common blockers)
-  - dynamic load after delay
-  - MutationObserver restore
-  - no obvious ad keywords in selectors
+  AD REINSERTION v2 — first-party + blob fallback
 =========================== */
 (function () {
   if (window.__coreLoad) return;
   window.__coreLoad = true;
 
-  var SOURCES = [
+  // first-party paths (proxied by Cloudflare Pages Function)
+  var FP = [
+    "/p/a.js",
+    "/p/b.js"
+  ];
+  // original as last-resort fallback
+  var ORIG = [
     "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
     "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"
   ];
 
-  var loaded = Object.create(null);
-  var retries = Object.create(null);
-  var MAX_RETRY = 6;
+  var done = Object.create(null);
+  var tries = Object.create(null);
+  var MAX = 8;
 
-  function mark(src) {
-    loaded[src] = true;
-  }
+  function keyOf(u) { return u.split("?")[0]; }
 
-  function injectOne(src) {
-    if (loaded[src]) return;
-    retries[src] = (retries[src] || 0) + 1;
-    if (retries[src] > MAX_RETRY) return;
+  function injectScript(src, isBlob) {
+    var k = keyOf(src);
+    if (done[k]) return;
+    tries[k] = (tries[k] || 0) + 1;
+    if (tries[k] > MAX) return;
 
     try {
       var s = document.createElement("script");
       s.async = true;
       s.setAttribute("data-cfasync", "false");
-      // random attribute to avoid simple string match filters
-      s.setAttribute("data-x" + Math.random().toString(36).slice(2, 6), "1");
+      s.setAttribute("data-x" + Math.random().toString(36).slice(2, 7), "1");
       s.src = src;
-      s.onload = function () { mark(src); };
+      s.onload = function () { done[k] = true; };
       s.onerror = function () {
-        // retry with delay
-        setTimeout(function () { injectOne(src); }, 1800 + Math.random() * 2200);
+        if (isBlob) URL.revokeObjectURL(src);
+        setTimeout(function () { tryLoad(k); }, 1200 + Math.random() * 1800);
       };
       (document.head || document.documentElement).appendChild(s);
     } catch (e) {}
   }
 
-  function injectAll() {
-    for (var i = 0; i < SOURCES.length; i++) {
-      injectOne(SOURCES[i]);
+  // fetch → blob URL (harder for network filters that only match known domains)
+  function injectViaBlob(url) {
+    var k = keyOf(url);
+    if (done[k]) return;
+    fetch(url, { credentials: "omit", cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("bad status");
+        return r.blob();
+      })
+      .then(function (blob) {
+        var u = URL.createObjectURL(blob);
+        injectScript(u, true);
+        done[k] = true;
+      })
+      .catch(function () {
+        // fall back to direct script tag
+        injectScript(url, false);
+      });
+  }
+
+  function tryLoad(which) {
+    // prefer first-party
+    var list = FP.concat(ORIG);
+    for (var i = 0; i < list.length; i++) {
+      var u = list[i];
+      if (which && keyOf(u) !== which && keyOf(ORIG[FP.indexOf(which)] || "") !== which) continue;
+      if (done[keyOf(u)]) continue;
+      // try blob path first for first-party, direct for original
+      if (u.charAt(0) === "/") {
+        injectViaBlob(u);
+      } else {
+        injectScript(u, false);
+      }
     }
   }
 
-  // initial delayed load (avoids early cosmetic filters + scriptlet kill)
-  var delay = 1600 + Math.floor(Math.random() * 1400);
-  setTimeout(injectAll, delay);
+  function boot() {
+    tryLoad(null);
+  }
 
-  // secondary pass after more time (in case first was stripped)
-  setTimeout(injectAll, delay + 3500 + Math.random() * 2000);
+  // staggered starts
+  setTimeout(boot, 1400 + Math.random() * 1100);
+  setTimeout(boot, 4200 + Math.random() * 1600);
+  setTimeout(boot, 9000);
 
-  // MutationObserver: if scripts get removed, put them back
+  // MutationObserver restore
   try {
-    var mo = new MutationObserver(function (mutations) {
-      var need = false;
-      for (var i = 0; i < mutations.length; i++) {
-        var m = mutations[i];
-        if (m.removedNodes && m.removedNodes.length) {
-          need = true;
-          break;
-        }
+    var mo = new MutationObserver(function (muts) {
+      var hit = false;
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].removedNodes && muts[i].removedNodes.length) { hit = true; break; }
       }
-      if (!need) return;
-      // re-check which sources are still present
+      if (!hit) return;
+      // reset done flags for anything that disappeared
       var present = Object.create(null);
       var scripts = document.getElementsByTagName("script");
       for (var j = 0; j < scripts.length; j++) {
         var src = scripts[j].src || "";
-        for (var k = 0; k < SOURCES.length; k++) {
-          if (src.indexOf(SOURCES[k].split("/")[2]) !== -1) {
-            present[SOURCES[k]] = true;
-          }
+        if (!src) continue;
+        for (var n = 0; n < FP.length; n++) {
+          if (src.indexOf(FP[n]) !== -1 || src.indexOf("blob:") === 0) present[keyOf(FP[n])] = true;
+        }
+        for (var m = 0; m < ORIG.length; m++) {
+          if (src.indexOf(ORIG[m].split("/")[2]) !== -1) present[keyOf(ORIG[m])] = true;
         }
       }
-      for (var n = 0; n < SOURCES.length; n++) {
-        if (!present[SOURCES[n]]) {
-          loaded[SOURCES[n]] = false;
-          injectOne(SOURCES[n]);
+      var all = FP.concat(ORIG);
+      for (var x = 0; x < all.length; x++) {
+        var kk = keyOf(all[x]);
+        if (!present[kk] && !done[kk]) {
+          // allow retry
+          tries[kk] = Math.min(tries[kk] || 0, MAX - 2);
+          injectViaBlob(all[x].charAt(0) === "/" ? all[x] : all[x]);
         }
       }
     });
     mo.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
 
-  // also re-fire on visibility change (user comes back from another tab)
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") {
-      setTimeout(injectAll, 900);
-    }
+    if (document.visibilityState === "visible") setTimeout(boot, 700);
   });
 })();
 
