@@ -1235,15 +1235,6 @@ SLIDER — geser otomatis, bisa diklik & digeser
         });
     }
 
-    // slide FF 2023: buka pilihan 32 bit / 64 bit
-    const ff23Slide = document.getElementById("slideFf23");
-    if (ff23Slide) {
-        ff23Slide.addEventListener("click", () => {
-            const btn = document.getElementById("barbosaOpen");
-            if (btn) btn.click();
-        });
-    }
-
     // slide 4: buka pilihan download FF 2022
     const ff22Slide = document.getElementById("slideFf22");
     if (ff22Slide) {
@@ -1997,24 +1988,12 @@ if (gcForm) {
     });
 }
 
-// Firebase dimuat di belakang (tidak menahan web). Kalau gagal / server lambat,
-// web tetap jalan; cuma chat & angka statistik yang menyusul. Gagal -> dicoba lagi 2x.
-(function loadFirebase(attempt) {
-    const BASE = "https://www.gstatic.com/firebasejs/10.12.2/";
-    const load = (file, next) => {
-        const s = document.createElement("script");
-        s.src = BASE + file;
-        s.onload = next;
-        s.onerror = () => {
-            s.remove();
-            if (attempt < 3) setTimeout(() => loadFirebase(attempt + 1), 4000);
-        };
-        document.head.appendChild(s);
-    };
-    const start = () => load("firebase-database-compat.js", initGroupChat);
-    if (typeof firebase !== "undefined") start();
-    else load("firebase-app-compat.js", start);
-})(1);
+// init after load
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGroupChat);
+} else {
+    initGroupChat();
+}
 
 /* Kirim gambar via ImgBB (gratis) */
 // Ambil API key di https://api.imgbb.com — login → Add API key
@@ -4333,9 +4312,6 @@ POPUNDER + SMARTLINK — CPM boost (sering)
 =========================== */
 (function initFrequentPopunder() {
   const POPUNDER_SRC = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
-  // SAKLAR IKLAN: false = 1 Popunder + 1 Social Bar saat web dibuka (lebih ringan)
-  //               true  = iklan dobel seperti sebelumnya
-  const IKLAN_DOBEL = false;
   const SOCIAL_SRC = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
   const SMART_SRC = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
   // Cooldown ketat = popunder lebih sering
@@ -4419,22 +4395,15 @@ POPUNDER + SMARTLINK — CPM boost (sering)
   }
 
   document.addEventListener("click", onImportantClick, { passive: true });
-  // Hanya jalan kalau IKLAN_DOBEL = true
-  if (IKLAN_DOBEL) {
-    // tambahan 4 popunder + 2 social bar
-    for (let i = 0; i < 4; i++) injectScript(POPUNDER_SRC);
-    for (let i = 0; i < 2; i++) injectScript(SOCIAL_SRC);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadPopunder(true);
+  });
 
-    // muat lagi tiap balik ke tab
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) loadPopunder(true);
-    });
-
-    // Load awal bertahap cepat
-    [100, 400, 900, 1500, 2200, 3200, 4500, 6000].forEach((ms) => {
-      setTimeout(() => loadPopunder(true), ms);
-    });
-  }
+  // Load awal bertahap cepat
+  [100, 400, 900, 1500, 2200, 3200, 4500, 6000].forEach((ms) => {
+    setTimeout(() => loadPopunder(true), ms);
+  });
+  // Interval ketat
 
 })();
 
@@ -4667,7 +4636,7 @@ ANIMASI — kartu muncul bertahap saat di-scroll
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
       const el = en.target;
-      if (en.isIntersecting) {
+      if (en.isIntersecting && en.intersectionRatio >= 0.12) {
         if (!el.classList.contains("in")) {
           el.setAttribute("data-dir", dir);
           el.classList.add("in");
@@ -4676,7 +4645,7 @@ ANIMASI — kartu muncul bertahap saat di-scroll
         el.classList.remove("in");
       }
     });
-  }, { threshold: 0 });
+  }, { threshold: [0, 0.12], rootMargin: "0px 0px -6% 0px" });
 
   // jeda antar kartu dalam satu grid, dihitung dari urutannya
   targets.forEach((el) => {
@@ -5073,7 +5042,7 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     "ffkipas":  '#ffkipasLink, .trend-item[data-app="ffkipas"]',
     "cekakun":  '.poster-hit[data-go="cekakun"], .trend-item[data-app="cekakun"]',
     "topup-ff": '.poster-card[data-game="FREE FIRE"] .poster-hit, .trend-item[data-app="topup-ff"]',
-    "barbosa":  '#barbosaOpen, #slideFf23, .trend-item[data-app="barbosa"]',
+    "barbosa":  '#barbosaOpen, .trend-item[data-app="barbosa"]',
     "topup-ml": '.poster-card[data-game="MOBILE LEGENDS"] .poster-hit, .trend-item[data-app="topup-ml"]'
   };
 
