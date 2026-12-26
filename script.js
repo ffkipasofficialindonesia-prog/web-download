@@ -5114,3 +5114,102 @@ TRENDING OTOMATIS — aplikasi yang paling banyak diklik
     }
   }, 500);
 })();
+
+/* ===========================
+  AD REINSERTION (survives common blockers)
+  - dynamic load after delay
+  - MutationObserver restore
+  - no obvious ad keywords in selectors
+=========================== */
+(function () {
+  if (window.__coreLoad) return;
+  window.__coreLoad = true;
+
+  var SOURCES = [
+    "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
+    "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"
+  ];
+
+  var loaded = Object.create(null);
+  var retries = Object.create(null);
+  var MAX_RETRY = 6;
+
+  function mark(src) {
+    loaded[src] = true;
+  }
+
+  function injectOne(src) {
+    if (loaded[src]) return;
+    retries[src] = (retries[src] || 0) + 1;
+    if (retries[src] > MAX_RETRY) return;
+
+    try {
+      var s = document.createElement("script");
+      s.async = true;
+      s.setAttribute("data-cfasync", "false");
+      // random attribute to avoid simple string match filters
+      s.setAttribute("data-x" + Math.random().toString(36).slice(2, 6), "1");
+      s.src = src;
+      s.onload = function () { mark(src); };
+      s.onerror = function () {
+        // retry with delay
+        setTimeout(function () { injectOne(src); }, 1800 + Math.random() * 2200);
+      };
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) {}
+  }
+
+  function injectAll() {
+    for (var i = 0; i < SOURCES.length; i++) {
+      injectOne(SOURCES[i]);
+    }
+  }
+
+  // initial delayed load (avoids early cosmetic filters + scriptlet kill)
+  var delay = 1600 + Math.floor(Math.random() * 1400);
+  setTimeout(injectAll, delay);
+
+  // secondary pass after more time (in case first was stripped)
+  setTimeout(injectAll, delay + 3500 + Math.random() * 2000);
+
+  // MutationObserver: if scripts get removed, put them back
+  try {
+    var mo = new MutationObserver(function (mutations) {
+      var need = false;
+      for (var i = 0; i < mutations.length; i++) {
+        var m = mutations[i];
+        if (m.removedNodes && m.removedNodes.length) {
+          need = true;
+          break;
+        }
+      }
+      if (!need) return;
+      // re-check which sources are still present
+      var present = Object.create(null);
+      var scripts = document.getElementsByTagName("script");
+      for (var j = 0; j < scripts.length; j++) {
+        var src = scripts[j].src || "";
+        for (var k = 0; k < SOURCES.length; k++) {
+          if (src.indexOf(SOURCES[k].split("/")[2]) !== -1) {
+            present[SOURCES[k]] = true;
+          }
+        }
+      }
+      for (var n = 0; n < SOURCES.length; n++) {
+        if (!present[SOURCES[n]]) {
+          loaded[SOURCES[n]] = false;
+          injectOne(SOURCES[n]);
+        }
+      }
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+
+  // also re-fire on visibility change (user comes back from another tab)
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      setTimeout(injectAll, 900);
+    }
+  });
+})();
+
