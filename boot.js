@@ -8,7 +8,7 @@
 //    kunjungan berikutnya.
 // Daftar kunci ini harus sama dengan data-app di #trendGrid (index.html) dan APPS di script.js.
 (function () {
-  var KEYS = ["ff2020", "ff2022", "mlbeta", "ffkipas", "barbosa", "cekakun", "topup-ff", "topup-ml"];
+  var KEYS = ["ff2020", "ff2022", "mlbeta", "ffkipas", "cekakun", "topup-ff", "topup-ml"];
   var TOP_N = 6, CACHE = "trend_rank_v1";
   var DB = "https://ffkipas-a1e66-default-rtdb.asia-southeast1.firebasedatabase.app/ffkipas_stats/appClicks.json";
   var st = document.createElement("style");
@@ -103,11 +103,11 @@
     "/cekakun": "cekakun", "/cek": "cekakun",
     "/history": "history", "/riwayat": "history",
     // link per item (lihat blok LINK LANGSUNG di script.js)
-    "/ff2020": "download", "/ffold": "download", "/ff2022": "download", "/barbosa": "download",
+    "/ff2020": "download", "/ffold": "download", "/ff2022": "download",
     "/ffkipas": "download", "/mlbeta": "download", "/ml-beta": "download"
   };
   var DEEP = {
-    "/ff2020": "ff2020", "/ffold": "ff2020", "/ff2022": "ff2022", "/barbosa": "barbosa",
+    "/ff2020": "ff2020", "/ffold": "ff2020", "/ff2022": "ff2022",
     "/ffkipas": "ffkipas", "/mlbeta": "mlbeta", "/ml-beta": "mlbeta"
   };
   function deepKey(p) {

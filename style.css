@@ -5529,10 +5529,3 @@ html.stat-wait-dl #counter,
 html.stat-wait-on #onlineCounter {
   visibility: hidden;
 }
-
-/* ---------- Ringan di HP: matikan animasi yang bikin gambar ulang terus ---------- */
-body::after { animation: none; will-change: auto; inset: 0; }
-.sec-title,
-.poster-card:has(#mlbbBetaLink),
-.trend-item[data-click="mlbbBetaLink"] .trend-text small { animation: none; }
-.sec-title { -webkit-text-fill-color: currentColor; background: none; }
