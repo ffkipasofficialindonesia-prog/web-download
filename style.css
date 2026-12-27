@@ -4094,6 +4094,9 @@ body.spa-download #download {
   color: #ddd;
 }
 
+/* sedang hitung mundur iklan */
+.dl-choice.is-wait { opacity: 0.6; cursor: default; }
+
 .dl-extra {
   display: flex;
   gap: 10px;

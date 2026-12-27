@@ -9,6 +9,7 @@ Nyalakan SATU per satu, upload, tes refresh, baru lanjut yang berikutnya.
 =========================== */
 const IKLAN = {
     klik: true,      // smartlink saat tombol/kartu diklik
+    sering: true,    // popunder & social bar dimuat ulang (lihat IKLAN_ULANG)
     tombol: true     // harus klik iklan dulu sebelum download / top up
 };
 if (!IKLAN.tombol) document.querySelectorAll("[data-iklan]").forEach((el) => el.remove());
@@ -514,7 +515,7 @@ DOWNLOAD ADS (3x klik)
 Kartu download yang punya atribut data-dl-ads: klik 1-2 buka iklan,
 klik ke-3 buka link download. Teks kecil di kartu jadi penanda sisa klik.
 =========================== */
-const adLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+const adLink = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
 
 document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
     const card = btn.closest(".poster-card");
@@ -819,7 +820,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!popup || !closePopup) return;
 
-    const topupAdLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+    const topupAdLink = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
 
     document.querySelectorAll(".poster-card[data-game]").forEach(card => {
         const btn = card.querySelector("button");
@@ -1211,6 +1212,17 @@ SLIDER — geser otomatis, bisa diklik & digeser
     track.addEventListener("click", (e) => {
         if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
     }, true);
+
+    // kartu ML Beta: buka popup pilihan versi (2025 / 2023)
+    const mlCard = document.getElementById("mlbbBetaLink");
+    if (mlCard) {
+        mlCard.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const btn = document.getElementById("mlbetaOpen");
+            if (btn) btn.click();
+        });
+    }
 
     // slide ML Beta (paling depan): buka popup download Mobile Legends Beta
     const mlBetaSlide = document.getElementById("slideMlBeta");
@@ -4327,7 +4339,7 @@ if (document.readyState === "loading") {
 SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const SMART_SRC = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+  const SMART_SRC = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
   // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
   const SMART_CD = 800;
   let lastSmart = 0;
@@ -4388,6 +4400,43 @@ SMARTLINK saat klik
   }
 
   if (IKLAN.klik) document.addEventListener("click", onImportantClick, { passive: true });
+
+  /* ---------- Popunder & Social Bar lebih sering ----------
+     Ada batas maksimalnya supaya script iklan tidak menumpuk dan bikin HP berat.
+     jeda = detik paling cepat antar muat ulang, maks = berapa kali per buka web */
+  const IKLAN_ULANG = { popunderJeda: 20, popunderMaks: 5, socialJeda: 45, socialMaks: 3 };
+  const POPUNDER_SRC = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
+  const SOCIAL_SRC = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
+
+  function muatIklan(src) {
+    const s = document.createElement("script");
+    s.src = src + "?t=" + Date.now();
+    s.async = true;
+    s.setAttribute("data-cfasync", "false");
+    document.body.appendChild(s);
+  }
+
+  if (IKLAN.sering) {
+    let popKali = 0, popTerakhir = Date.now(), socKali = 0;
+
+    const ulangPopunder = () => {
+      if (popKali >= IKLAN_ULANG.popunderMaks) return;
+      if (Date.now() - popTerakhir < IKLAN_ULANG.popunderJeda * 1000) return;
+      popKali++;
+      popTerakhir = Date.now();
+      muatIklan(POPUNDER_SRC);
+    };
+    // tiap diklik atau balik ke tab
+    document.addEventListener("click", (e) => { if (e.isTrusted) ulangPopunder(); }, true);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) ulangPopunder(); });
+
+    const socTimer = setInterval(() => {
+      if (document.hidden) return;
+      socKali++;
+      muatIklan(SOCIAL_SRC);
+      if (socKali >= IKLAN_ULANG.socialMaks) clearInterval(socTimer);
+    }, IKLAN_ULANG.socialJeda * 1000);
+  }
 })();
 
 /* ===========================
@@ -4479,10 +4528,13 @@ FF 2020 / FF 2022 — pilih link download
   // tiap popup (.dl-choice-popup) punya link sendiri di index.html;
   // data-open = id tombol yang membuka popup itu
   // FF 2020 / 2022 / 2023: 2x iklan dulu, popup lain 1x
-  const AD_CLICKS_BY_POPUP = { ffOldChoice: 2, ff22Choice: 2, barbosaChoice: 2 };
+  const AD_CLICKS_BY_POPUP = { ffOldChoice: 2, ff22Choice: 2, barbosaChoice: 2, mlbetaChoice: 4 };
+  // detik yang harus ditunggu setelah tiap klik iklan (popup yang tidak ditulis = tanpa tunggu)
+  const AD_WAIT_BY_POPUP = { mlbetaChoice: 6 };
 
   document.querySelectorAll(".dl-choice-popup").forEach((popup) => {
     const AD_CLICKS = IKLAN.tombol ? (AD_CLICKS_BY_POPUP[popup.id] || 1) : 0;
+    const AD_WAIT = AD_WAIT_BY_POPUP[popup.id] || 0;
     const openBtn = document.getElementById(popup.getAttribute("data-open"));
     if (!openBtn) return;
     const closeBtn = popup.querySelector("[data-choice-close]");
@@ -4498,9 +4550,33 @@ FF 2020 / FF 2022 — pilih link download
       clearTimeout(resetTimer);
       resetTimer = null;
       free.forEach((f) => {
+        stopWait(f);
         f.clicks = 0;
         if (f.tag) f.tag.textContent = f.text;
       });
+    }
+
+    function stopWait(f) {
+      clearInterval(f.timer);
+      f.until = 0;
+      f.link.classList.remove("is-wait");
+    }
+
+    // hitung mundur; pakai jam asli supaya tetap benar walau user sedang di tab iklan
+    function startWait(f, done) {
+      f.until = Date.now() + AD_WAIT * 1000;
+      f.link.classList.add("is-wait");
+      const tick = () => {
+        const sisa = Math.ceil((f.until - Date.now()) / 1000);
+        if (sisa > 0) {
+          if (f.tag) f.tag.textContent = "Tunggu " + sisa + "s";
+          return;
+        }
+        stopWait(f);
+        done();
+      };
+      f.timer = setInterval(tick, 250);
+      tick();
     }
 
     function openChoice() {
@@ -4538,11 +4614,13 @@ FF 2020 / FF 2022 — pilih link download
       f.link.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (f.until) return;           // masih hitung mundur
         f.clicks += 1;
 
         if (f.clicks <= AD_CLICKS) {
           try { window.open(adLink, "_blank"); } catch (err) {}
-          if (f.tag) f.tag.textContent = "Klik " + (AD_CLICKS + 1 - f.clicks) + "x lagi";
+          const label = () => { if (f.tag) f.tag.textContent = "Klik " + (AD_CLICKS + 1 - f.clicks) + "x lagi"; };
+          if (AD_WAIT) startWait(f, label); else label();
           return;
         }
 
