@@ -9,7 +9,7 @@ Nyalakan SATU per satu, upload, tes refresh, baru lanjut yang berikutnya.
 =========================== */
 const IKLAN = {
     klik: true,      // smartlink saat tombol/kartu diklik
-    sering: true,    // popunder & social bar dimuat ulang (lihat IKLAN_ULANG)
+    sering: false,   // popunder & social bar dimuat ulang (lihat IKLAN_ULANG)
     tombol: true     // harus klik iklan dulu sebelum download / top up
 };
 if (!IKLAN.tombol) document.querySelectorAll("[data-iklan]").forEach((el) => el.remove());
@@ -515,7 +515,7 @@ DOWNLOAD ADS (3x klik)
 Kartu download yang punya atribut data-dl-ads: klik 1-2 buka iklan,
 klik ke-3 buka link download. Teks kecil di kartu jadi penanda sisa klik.
 =========================== */
-const adLink = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
+const adLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
 document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
     const card = btn.closest(".poster-card");
@@ -820,7 +820,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!popup || !closePopup) return;
 
-    const topupAdLink = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
+    const topupAdLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
 
     document.querySelectorAll(".poster-card[data-game]").forEach(card => {
         const btn = card.querySelector("button");
@@ -4339,7 +4339,7 @@ if (document.readyState === "loading") {
 SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const SMART_SRC = "https://ardance.org/4/7390f2d0c006f1597d4c085f2dcf948f";
+  const SMART_SRC = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
   // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
   const SMART_CD = 800;
   let lastSmart = 0;
