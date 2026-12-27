@@ -515,7 +515,7 @@ DOWNLOAD ADS (3x klik)
 Kartu download yang punya atribut data-dl-ads: klik 1-2 buka iklan,
 klik ke-3 buka link download. Teks kecil di kartu jadi penanda sisa klik.
 =========================== */
-const adLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+const adLink = "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22";
 
 document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
     const card = btn.closest(".poster-card");
@@ -820,7 +820,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!popup || !closePopup) return;
 
-    const topupAdLink = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+    const topupAdLink = "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22";
 
     document.querySelectorAll(".poster-card[data-game]").forEach(card => {
         const btn = card.querySelector("button");
@@ -4339,7 +4339,7 @@ if (document.readyState === "loading") {
 SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const SMART_SRC = "https://asiafilm.org/4/ec8887add33b3b61bb14fe98134465e5";
+  const SMART_SRC = "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22";
   // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
   const SMART_CD = 800;
   let lastSmart = 0;
