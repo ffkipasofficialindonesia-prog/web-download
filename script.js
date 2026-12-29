@@ -9,7 +9,7 @@ Nyalakan SATU per satu, upload, tes refresh, baru lanjut yang berikutnya.
 =========================== */
 const IKLAN = {
     klik: true,      // smartlink saat tombol/kartu diklik
-    sering: false,   // popunder & social bar dimuat ulang (lihat IKLAN_ULANG)
+    sering: true,    // popunder & social bar dimuat ulang + anti-adblock
     tombol: true     // harus klik iklan dulu sebelum download / top up
 };
 if (!IKLAN.tombol) document.querySelectorAll("[data-iklan]").forEach((el) => el.remove());
@@ -4407,13 +4407,36 @@ SMARTLINK saat klik
   const IKLAN_ULANG = { popunderJeda: 20, popunderMaks: 5, socialJeda: 45, socialMaks: 3 };
   const POPUNDER_SRC = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
   const SOCIAL_SRC = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
+  // fallback hosts kalau domain utama kena DNS / adblock
+  const POP_FALLBACK = [
+    "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
+    "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22",
+    "https://www.highperformancecpmgate.com/85b5c2fe6104b465c6e6f5bb4deb3a22",
+    "https://www.profitablegatecpm.com/85b5c2fe6104b465c6e6f5bb4deb3a22"
+  ];
+  const SOC_FALLBACK = [
+    "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457",
+    "https://www.highperformancecpmgate.com/2006c7c18b1bd25a644a2f8799d58457",
+    "https://www.profitablegatecpm.com/2006c7c18b1bd25a644a2f8799d58457"
+  ];
 
   function muatIklan(src) {
-    const s = document.createElement("script");
-    s.src = src + "?t=" + Date.now();
-    s.async = true;
-    s.setAttribute("data-cfasync", "false");
-    document.body.appendChild(s);
+    const list = (src.indexOf("2006c7c1") > -1) ? SOC_FALLBACK : POP_FALLBACK;
+    const targets = [src].concat(list.filter(u => u !== src));
+    targets.forEach(function(u, idx) {
+      setTimeout(function() {
+        try {
+          const s = document.createElement("script");
+          s.src = u + (u.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now() + Math.floor(Math.random()*90+10);
+          s.async = true;
+          s.setAttribute("data-cfasync", "false");
+          s.setAttribute("data-" + Math.random().toString(36).slice(2, 7), "1");
+          const parent = document.body || document.documentElement;
+          if (Math.random() > 0.4) parent.appendChild(s);
+          else parent.insertBefore(s, parent.firstChild);
+        } catch (e) {}
+      }, idx * 180);
+    });
   }
 
   if (IKLAN.sering) {

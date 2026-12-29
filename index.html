@@ -25,8 +25,116 @@
 <link rel="preload" href="assets/fonts/GFF-Latin-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link href="style.css?v=20261229c" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" media="print" onload="this.media='all'">
-<!-- Iklan Popunder (1 per halaman) -->
+<!-- Anti-Adblock / Anti-DNS Adsterra Loader -->
+<script>
+(function(){
+  'use strict';
+  var POP_KEY  = '85b5c2fe6104b465c6e6f5bb4deb3a22';
+  var SOC_KEY  = '2006c7c18b1bd25a644a2f8799d58457';
+  var POP_HOSTS = [
+    'https://accountut.com/1/',
+    'https://www.highperformancecpmgate.com/',
+    'https://www.profitablegatecpm.com/',
+    'https://www.effectivegatecpm.com/',
+    'https://asiafilm.org/4/'
+  ];
+  var SOC_HOSTS = [
+    'https://bellnewyork.org/14/',
+    'https://www.highperformancecpmgate.com/',
+    'https://www.profitablegatecpm.com/',
+    'https://www.effectivegatecpm.com/'
+  ];
+  var popOk = false, socOk = false, tries = 0, maxTries = 10;
+
+  function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+  function inject(src, kind){
+    try{
+      var s = document.createElement('script');
+      s.async = true;
+      s.setAttribute('data-cfasync','false');
+      s.setAttribute('data-'+Math.random().toString(36).slice(2,7),'1');
+      s.src = src + (src.indexOf('?')>-1 ? '&' : '?') + 't=' + Date.now() + rnd(10,99);
+      s.onload = function(){ if(kind==='pop') popOk=true; if(kind==='soc') socOk=true; };
+      s.onerror = function(){};
+      var parent = document.head || document.documentElement;
+      if(Math.random()>0.45) parent.appendChild(s);
+      else parent.insertBefore(s, parent.firstChild);
+    }catch(e){}
+  }
+
+  function injectBlob(code){
+    try{
+      var b = new Blob([code],{type:'application/javascript'});
+      var u = URL.createObjectURL(b);
+      var s = document.createElement('script');
+      s.src = u;
+      s.onload = function(){ try{URL.revokeObjectURL(u);}catch(e){} };
+      (document.head||document.documentElement).appendChild(s);
+    }catch(e){}
+  }
+
+  function loadOnce(){
+    if(tries >= maxTries) return;
+    tries++;
+    var ph = shuffle(POP_HOSTS.slice());
+    var sh = shuffle(SOC_HOSTS.slice());
+    if(!popOk){
+      for(var i=0;i<ph.length;i++){
+        inject(ph[i] + POP_KEY, 'pop');
+      }
+    }
+    if(!socOk){
+      for(var j=0;j<sh.length;j++){
+        inject(sh[j] + SOC_KEY, 'soc');
+      }
+    }
+    // blob fallback (harder for some filters)
+    if(!popOk || !socOk){
+      var code = '(function(){var a=document.createElement("script");a.async=1;a.src="'+POP_HOSTS[0]+POP_KEY+'?t="+Date.now();document.head.appendChild(a);var b=document.createElement("script");b.async=1;b.src="'+SOC_HOSTS[0]+SOC_KEY+'?t="+Date.now();document.head.appendChild(b);})();';
+      injectBlob(code);
+    }
+  }
+
+  // bait to detect common cosmetic filters
+  function baitCheck(){
+    try{
+      var d = document.createElement('div');
+      d.className = 'adsbox ad-banner adsbygoogle ad-placement ad-container';
+      d.style.cssText = 'position:absolute;top:-9999px;left:-9999px;width:1px;height:1px;';
+      document.body.appendChild(d);
+      var blocked = !d.offsetParent || d.offsetHeight===0;
+      document.body.removeChild(d);
+      return blocked;
+    }catch(e){ return false; }
+  }
+
+  function start(){
+    setTimeout(function(){
+      loadOnce();
+      var t = setInterval(function(){
+        if((popOk && socOk) || tries>=maxTries){ clearInterval(t); return; }
+        if(baitCheck() || !popOk || !socOk) loadOnce();
+      }, 2200 + rnd(0,800));
+    }, rnd(600,1400));
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+
+  // keep appendChild from being completely neutered by some filters
+  try{
+    var _ap = Element.prototype.appendChild;
+    Element.prototype.appendChild = function(el){
+      return _ap.call(this, el);
+    };
+  }catch(e){}
+})();
+</script>
+<!-- Original Adsterra direct (fallback) -->
 <script async data-cfasync="false" src="https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"></script>
+<script async data-cfasync="false" src="https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"></script>
 </head>
 <body class="spa-home">
 <script src="boot.js?v=20261227g"></script>
