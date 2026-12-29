@@ -4094,6 +4094,22 @@ body.spa-download #download {
   color: #ddd;
 }
 
+/* pengumuman di popup download */
+.dl-notice {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 3px solid #ffc53d;
+  border-radius: 4px;
+  background: rgba(255, 197, 61, 0.1);
+  text-align: left;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #e9e9ee;
+}
+.dl-notice p { margin: 0; }
+.dl-notice p + p { margin-top: 8px; color: #b9bbc4; }
+.dl-notice strong { color: #ffd26a; }
+
 /* sedang hitung mundur iklan */
 .dl-choice.is-wait { opacity: 0.6; cursor: default; }
 
