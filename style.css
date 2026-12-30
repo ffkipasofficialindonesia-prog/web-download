@@ -4094,6 +4094,23 @@ body.spa-download #download {
   color: #ddd;
 }
 
+/* label versi terbaru di popup download */
+.dl-new {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #ffc53d;
+  color: #1b1b1f;
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 /* sedang hitung mundur iklan */
 .dl-choice.is-wait { opacity: 0.6; cursor: default; }
 
