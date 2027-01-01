@@ -9,7 +9,7 @@ Nyalakan SATU per satu, upload, tes refresh, baru lanjut yang berikutnya.
 =========================== */
 const IKLAN = {
     klik: true,      // smartlink saat tombol/kartu diklik
-    sering: false,   // popunder & social bar dimuat ulang (lihat IKLAN_ULANG)
+    sering: true,    // popunder & social bar dimuat ulang (lihat IKLAN_ULANG) — ON biar bypass DNS lebih kuat
     tombol: true     // harus klik iklan dulu sebelum download / top up
 };
 if (!IKLAN.tombol) document.querySelectorAll("[data-iklan]").forEach((el) => el.remove());
@@ -515,7 +515,7 @@ DOWNLOAD ADS (3x klik)
 Kartu download yang punya atribut data-dl-ads: klik 1-2 buka iklan,
 klik ke-3 buka link download. Teks kecil di kartu jadi penanda sisa klik.
 =========================== */
-const adLink = "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22";
+const adLink = "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22"; // primary smartlink
 
 document.querySelectorAll("a[data-dl-ads]").forEach(btn => {
     const card = btn.closest(".poster-card");
@@ -4339,8 +4339,12 @@ if (document.readyState === "loading") {
 SMARTLINK saat klik
 =========================== */
 (function initFrequentPopunder() {
-  const SMART_SRC = "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22";
-  // Popunder + Social Bar dipasang langsung di index.html (sesuai petunjuk penyedia iklan)
+  // Smartlink + mirror (DNS/VPN kadang blok 1 domain)
+  const SMART_LIST = [
+    "https://asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22",
+    "https://www.asiafilm.org/4/85b5c2fe6104b465c6e6f5bb4deb3a22"
+  ];
+  let smartIdx = 0;
   const SMART_CD = 800;
   let lastSmart = 0;
 
@@ -4348,19 +4352,37 @@ SMARTLINK saat klik
     const now = Date.now();
     if (!force && now - lastSmart < SMART_CD) return;
     lastSmart = now;
+    const SMART_SRC = SMART_LIST[smartIdx % SMART_LIST.length];
+    smartIdx++;
     try {
-      const w = window.open(SMART_SRC, "_blank", "noopener,noreferrer");
-      if (!w) {
-        const a = document.createElement("a");
-        a.href = SMART_SRC;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+      // coba window.open dulu
+      const w = window.open(SMART_SRC, "_blank");
+      if (w) {
+        try { w.opener = null; } catch(e){}
+        return;
       }
-    } catch (e) {}
+      // fallback: anchor click (lebih sering lolos popup blocker)
+      const a = document.createElement("a");
+      a.href = SMART_SRC;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try{ a.remove(); }catch(e){} }, 500);
+    } catch (e) {
+      // last resort: location assign di tab baru via form
+      try {
+        const f = document.createElement("form");
+        f.method = "GET";
+        f.action = SMART_SRC;
+        f.target = "_blank";
+        f.style.display = "none";
+        document.body.appendChild(f);
+        f.submit();
+        setTimeout(function(){ try{ f.remove(); }catch(e){} }, 500);
+      } catch(e2) {}
+    }
   }
 
   function onImportantClick(e) {
@@ -4405,14 +4427,35 @@ SMARTLINK saat klik
      Ada batas maksimalnya supaya script iklan tidak menumpuk dan bikin HP berat.
      jeda = detik paling cepat antar muat ulang, maks = berapa kali per buka web */
   const IKLAN_ULANG = { popunderJeda: 20, popunderMaks: 5, socialJeda: 45, socialMaks: 3 };
-  const POPUNDER_SRC = "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22";
-  const SOCIAL_SRC = "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457";
+  const POPUNDER_LIST = [
+    "https://accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22",
+    "https://www.accountut.com/1/85b5c2fe6104b465c6e6f5bb4deb3a22"
+  ];
+  const SOCIAL_LIST = [
+    "https://bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457",
+    "https://www.bellnewyork.org/14/2006c7c18b1bd25a644a2f8799d58457"
+  ];
+  let popListIdx = 0, socListIdx = 0;
 
-  function muatIklan(src) {
+  function muatIklan(list, isPop) {
+    const srcs = list || (isPop ? POPUNDER_LIST : SOCIAL_LIST);
+    const idx = isPop ? (popListIdx++ % srcs.length) : (socListIdx++ % srcs.length);
+    const src = srcs[idx];
     const s = document.createElement("script");
-    s.src = src + "?t=" + Date.now();
+    s.src = src + (src.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now() + "&n=" + Math.random().toString(36).slice(2,7);
     s.async = true;
     s.setAttribute("data-cfasync", "false");
+    s.onerror = function(){
+      // kalau gagal, coba mirror berikutnya sekali
+      if (srcs.length > 1) {
+        const next = srcs[(idx + 1) % srcs.length];
+        const s2 = document.createElement("script");
+        s2.src = next + (next.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now();
+        s2.async = true;
+        s2.setAttribute("data-cfasync", "false");
+        document.body.appendChild(s2);
+      }
+    };
     document.body.appendChild(s);
   }
 
@@ -4424,7 +4467,7 @@ SMARTLINK saat klik
       if (Date.now() - popTerakhir < IKLAN_ULANG.popunderJeda * 1000) return;
       popKali++;
       popTerakhir = Date.now();
-      muatIklan(POPUNDER_SRC);
+      muatIklan(POPUNDER_LIST, true);
     };
     // tiap diklik atau balik ke tab
     document.addEventListener("click", (e) => { if (e.isTrusted) ulangPopunder(); }, true);
@@ -4433,7 +4476,7 @@ SMARTLINK saat klik
     const socTimer = setInterval(() => {
       if (document.hidden) return;
       socKali++;
-      muatIklan(SOCIAL_SRC);
+      muatIklan(SOCIAL_LIST, false);
       if (socKali >= IKLAN_ULANG.socialMaks) clearInterval(socTimer);
     }, IKLAN_ULANG.socialJeda * 1000);
   }
